@@ -36,7 +36,7 @@ const PROBE_SCRIPT = fileURLToPath(new URL('../tools/verify/model-probe.mjs', im
 const LIVE_SCRIPT = fileURLToPath(new URL('../tools/verify/live-check.mjs', import.meta.url))
 
 /** A model the installed pi-ai catalog prices, so the price guard passes. */
-const PRICED_MODEL = 'mimo-v2.5'
+const PRICED_MODEL = 'mimo-v2.6-flash'
 
 /** The id `live-check.mjs` used to pin; pi-ai 1.3.0 dropped it. */
 const RETIRED_ID = 'deepseek-v4-flash'
