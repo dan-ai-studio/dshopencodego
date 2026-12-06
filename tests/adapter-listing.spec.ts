@@ -54,13 +54,7 @@ describe('adapter listing', () => {
       // Neither id carries a transcribed quota, so the default keeps the
       // non-deprecated pair; the estimate order is asserted in models.spec.ts.
       expect(models.map(model => model.id).toSorted()).toEqual(['aa-expensive', 'zz-cheap'])
-      for (const model of models) {
-        expect(model.provider).toBe('opencode-go')
-        // The shared picker shows a name and this badge; context from the
-        // catalog reaches it as display data (10_000 → "10K").
-        expect(model.badge?.text).toEqual({ en: '10K · Text', zh: '10K · 文本' })
-        expect(model.badge?.tone).toBe('neutral')
-      }
+      for (const model of models) expect(model.provider).toBe('opencode-go')
     } finally {
       stub.restore()
     }

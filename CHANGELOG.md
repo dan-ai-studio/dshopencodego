@@ -2,6 +2,19 @@
 
 本文件记录 `@dan-ai-studio/dshopencodego` 插件的所有重要变更。
 
+## [0.3.8] - 2026-12-07
+
+移除模型选择器里的上下文/输入类型悬停提示，恢复为只显示模型名，插件保持最小与稳定。
+
+### 🧹 移除
+
+- **删除共享选择器 badge/tooltip 接管**：`listModels` 不再附带 provider badge，`conversation.input.model.label` slot 与 `ModelLabel` 客户端组件、纯函数、相关测试一并移除。0.3.5/0.3.6 为显示上下文与输入类型加入的这条展示链路完全撤回；插件设置页原有的模型徽标不受影响。
+- **保留 0.3.7 的稳定性修复**：`resolveModel` 仍只把显式配置的 `modelLimits[model].maxTokens` 暴露为 `defaultMaxTokens`，避免 `output == context` 模型导致 DSH compaction 无消息预算。
+
+### 🧪 验证
+
+- 全量 66 个测试文件、typecheck、lint、build 全通过。
+
 ## [0.3.7] - 2026-12-07
 
 修复 `SubQ Savant 1.4 Free` 一类把最大输出声明成整个上下文窗口的模型：切换模型不再因压缩预算为零而失败。
