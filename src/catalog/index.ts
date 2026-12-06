@@ -672,15 +672,12 @@ export class OpencodeGoCatalog {
     factsCachedAt?: number,
     gatewayProtocols: ReadonlyMap<string, WireProtocol> = new Map(),
   ): CatalogSnapshot {
-    // The gateway's own `recommended_api` declaration and the endpoint table in
-    // the provider documentation are both first-party statements of the wire
-    // protocol, and both are folded into the same `document` evidence level.
-    // The documentation (when it answered) wins where the two disagree: it is
-    // the explicit per-model table; the gateway fills the ids it does not list.
-    // No new ProtocolSource is needed — neither is a guess, and both are the
-    // provider's own word.
-    const documentedProtocols = new Map<string, WireProtocol>(gatewayProtocols)
-    for (const [id, protocol] of this.document?.protocols ?? []) documentedProtocols.set(id, protocol)
+    // Both the gateway's `recommended_api` and the docs endpoint table are
+    // provider-authored, but a stale table must not overrule a newer live or
+    // published declaration. Keep the two maps apart so precedence is explicit:
+    // gateway > models.dev > endpoint table > family guess. Configured overrides
+    // and installed catalog entries still win before any of these.
+    const documentProtocols = this.document?.protocols ?? new Map<string, WireProtocol>()
     const facts = new Map<string, ModelFacts>()
     const unavailable = new Map<string, string>()
     for (const id of ids) {
@@ -690,7 +687,7 @@ export class OpencodeGoCatalog {
         // a model the document names is not left carrying the online answer.
         // `withDocumentedProtocol` never touches a builtin entry, so the wire
         // quirks the adapter relies on stay intact.
-        facts.set(id, this.withDocumentedProtocol(parsed, documentedProtocols))
+        facts.set(id, this.withDocumentedProtocol(parsed, gatewayProtocols, documentProtocols))
         continue
       }
       const reason = online?.errors.get(id)
@@ -716,7 +713,7 @@ export class OpencodeGoCatalog {
       // (`@ai-sdk/openai-compatible`) makes Chat Completions the best available
       // guess, and the route defaults size it; the settings surface marks it as
       // inferred so a wrong guess is visible and overridable.
-      facts.set(id, this.withDocumentedProtocol(this.inferredFacts(id, builtin), documentedProtocols))
+      facts.set(id, this.withDocumentedProtocol(this.inferredFacts(id, builtin), gatewayProtocols, documentProtocols))
     }
     if (unavailable.size > 0) {
       this.options.observers?.onUnconfigured?.(
@@ -761,22 +758,26 @@ export class OpencodeGoCatalog {
   }
 
   /**
-   * Prefer the documented protocol over anything below the installed catalog.
+   * Apply first-party protocol declarations from newest to oldest.
    *
-   * The endpoint table is the provider's own statement, so it outranks both the
-   * family guess and models.dev's SDK hint — this turns an `inferred` badge into
-   * a known answer for ids the installed catalog misses. It never overrides a
-   * builtin entry or a configured override: those carry the wire quirks the
-   * adapter relies on.
-   * @param protocols - the merged first-party protocols: the provider's endpoint
-   *   table where it answered, filled by the gateway's own `recommended_api`.
+   * Configured overrides and installed entries stay untouched: they carry the
+   * wire quirks the adapter relies on. The gateway's live `recommended_api` is
+   * the current answer for this deployment; a models.dev SDK hint is the
+   * current published answer; the docs endpoint table is older than both and
+   * only fills an id the other two did not describe. A beta model can therefore
+   * keep its Responses binding even while the docs table still names Chat
+   * Completions for it.
    */
   private withDocumentedProtocol(
     facts: ModelFacts,
-    protocols: ReadonlyMap<string, WireProtocol>,
+    gatewayProtocols: ReadonlyMap<string, WireProtocol>,
+    documentProtocols: ReadonlyMap<string, WireProtocol>,
   ): ModelFacts {
     if (facts.protocolSource !== 'inferred' && facts.protocolSource !== 'online') return facts
-    const documented = protocols.get(facts.id)
+    const gateway = gatewayProtocols.get(facts.id)
+    if (gateway !== undefined) return { ...facts, api: gateway, protocolSource: 'document' }
+    if (facts.protocolSource === 'online') return facts
+    const documented = documentProtocols.get(facts.id)
     return documented === undefined ? facts : { ...facts, api: documented, protocolSource: 'document' }
   }
 

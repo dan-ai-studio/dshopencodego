@@ -310,9 +310,10 @@ describe('live catalog', () => {
     }
   })
 
-  it('lets the endpoint table win over the gateway when the two disagree', async () => {
-    // Both are first-party, but the explicit per-model table is authoritative.
-    // Use an id no installed entry describes, so only these two sources speak.
+  it('keeps a gateway-declared protocol when a stale endpoint table disagrees', async () => {
+    // The gateway's recommended_api and the endpoint table are both first-party,
+    // but a live per-model declaration is more current than a docs table. An
+    // outdated table must not send a Responses model over Chat Completions.
     const server = await gateway({ listingDetail: [
       { id: 'brand-new', recommended_api: 'responses', api: { responses: { sdk: { aisdk: '@ai-sdk/openai' } } } },
     ] })
@@ -328,7 +329,57 @@ describe('live catalog', () => {
       })
       const snapshot = await catalog.snapshot()
       expect(snapshot.facts.get('brand-new')).toMatchObject({
-        api: 'openai-completions', protocolSource: 'document',
+        api: 'openai-responses', protocolSource: 'document',
+      })
+    } finally {
+      stub.restore()
+    }
+  })
+
+  it('lets the endpoint table fill a protocol the gateway and models.dev leave open', async () => {
+    // The docs table still decides ids that no per-model declaration covers.
+    const server = await gateway({ listing: ['brand-new'] })
+    const stub = stubModelsDev(modelsDevDocument({}))
+    try {
+      const catalog = new OpencodeGoCatalog({
+        baseURL: server.baseURL,
+        refreshMs: 60_000,
+        defaults: DEFAULTS,
+        overrides: {},
+        observers: {},
+        readDocument: offlineDocument({}, { 'brand-new': 'openai-responses' }),
+      })
+      const snapshot = await catalog.snapshot()
+      expect(snapshot.facts.get('brand-new')).toMatchObject({
+        api: 'openai-responses', protocolSource: 'document',
+      })
+    } finally {
+      stub.restore()
+    }
+  })
+
+  it('keeps a models.dev protocol when a stale endpoint table disagrees', async () => {
+    // A beta model can be described by models.dev before the docs table is
+    // updated. Its published npm package is more current than the old table.
+    const server = await gateway({ listing: ['subq-savant-1.4-free'] })
+    const stub = stubModelsDev(modelsDevDocument({
+      'subq-savant-1.4-free': {
+        name: 'SubQ Savant 1.4 Free', provider: { npm: '@ai-sdk/openai' },
+        limit: { context: 4_194_304, output: 4_194_304 },
+      },
+    }))
+    try {
+      const catalog = new OpencodeGoCatalog({
+        baseURL: server.baseURL,
+        refreshMs: 60_000,
+        defaults: DEFAULTS,
+        overrides: {},
+        observers: {},
+        readDocument: offlineDocument({}, { 'subq-savant-1.4-free': 'openai-completions' }),
+      })
+      const snapshot = await catalog.snapshot()
+      expect(snapshot.facts.get('subq-savant-1.4-free')).toMatchObject({
+        api: 'openai-responses', protocolSource: 'online',
       })
     } finally {
       stub.restore()

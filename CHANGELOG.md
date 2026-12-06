@@ -2,6 +2,18 @@
 
 本文件记录 `@dan-ai-studio/dshopencodego` 插件的所有重要变更。
 
+## [0.3.9] - 2026-12-07
+
+修复 `SubQ Savant 1.4 Free` 带历史工具结果时返回 400 的问题：协议决策改为「实时网关 / models.dev 优先于旧文档表」，让该模型走它真实声明的 Responses API。
+
+### 🐛 修复
+
+- **协议优先级**：`src/catalog/index.ts` 此前把 provider 文档里的 endpoint table 覆盖到 gateway `recommended_api` 与 models.dev `provider.npm` 之上。`subq-savant-1.4-free` 的上游文档仍写 `chat/completions` + `@ai-sdk/openai-compatible`，但实时 `/models` 与 models.dev 都声明 Responses。结果旧会话历史里一旦有工具结果，插件就用 Chat Completions 发送这些结果，网关返回 `input/N/output` 校验错误。现在顺序为：配置 override、installed catalog、gateway `recommended_api`、models.dev SDK hint、文档 endpoint table、family inference；文档表只填补前两者没有声明的 id。实测同一工具结果在 `/responses` 返回 200，在 `/chat/completions` 返回同款 400，修复后协议选择与该结果一致。
+
+### 🧪 验证
+
+- 新增回归：gateway 声明不被过期文档表覆盖；models.dev 在线声明不被过期文档表覆盖；文档表仍能填补无声明模型。全量 66 文件 / 599 用例、typecheck、lint、build 全通过。
+
 ## [0.3.8] - 2026-12-07
 
 移除模型选择器里的上下文/输入类型悬停提示，恢复为只显示模型名，插件保持最小与稳定。
