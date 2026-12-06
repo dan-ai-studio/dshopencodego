@@ -39,6 +39,7 @@ import type { PluginManagerHolder, SettingsScopeLike } from './Section.tsx'
 import { RequestLogPage } from './RequestLogPage.tsx'
 import type { RequestLogFace } from './RequestLogPage.tsx'
 import { RequestLogPanelIcon } from './RequestLogPanelIcon.tsx'
+import { ModelLabel } from './ModelLabel.tsx'
 import { UsagePill } from './UsagePill.tsx'
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
@@ -300,6 +301,14 @@ export function apply(ctx: ClientContext): void {
   // the composer's render — a broken input bar rather than a broken page.
   ctx.inject(['modelDirectories', 'remote.opencodeGoUsage', 'remote.session'], (scope) => {
     const translate = scope.locale.bind(NS)
+    // Move the model badge into a hover tooltip: the picker's rows stay plain
+    // names, and hovering one shows the context window and input types that
+    // the adapter put in the badge. The slot is global to all providers, so a
+    // model without a badge simply keeps its name as the tooltip.
+    scope.slots.inject('conversation.input.model.label', () => scope.slots.register({
+      name: 'conversation.input.model.label',
+      inject: () => ({ getLocale: () => scope.locale.getLocale().active }),
+    }, ModelLabel))
     scope.slots.inject('conversation.input.right', () => scope.slots.register({
       name: 'conversation.input.right',
       id: 'dshopencodego-usage',
