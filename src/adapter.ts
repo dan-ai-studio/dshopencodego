@@ -53,6 +53,7 @@ import type { OpencodeGoConfig, OpencodeGoModelLimits } from './config.ts'
 import { toPiContext, toStreamChunks } from './conversion/index.ts'
 import type { PiImageRequestContext } from './conversion/index.ts'
 import { isModelEnabled, recommendedIds } from './models.ts'
+import { modelBadge } from './model-badge.ts'
 import { estimateInputTokens, resolveFittedMaxTokens } from './context-fit.ts'
 import { providerHeaders } from './session-header.ts'
 import { IMAGE_BUDGET } from './image-budget.ts'
@@ -341,12 +342,19 @@ export class OpencodeGoAdapter extends LlmAdapter {
     return facts
       .map(fact => ({ ...fact, recommended: recommended.has(fact.id) }))
       .filter(fact => isModelEnabled(fact, config.modelVisibility))
-      .map(fact => ({
-        provider: PROVIDER_ID,
-        id: fact.id,
-        name: fact.name,
-        inputModalities: [...fact.input],
-      }))
+      .map(fact => {
+        // The shared picker shows only a name and this badge: surface the
+        // context window and accepted inputs here so it matches opencode's
+        // own model list. Display data only, never used for routing.
+        const badge = modelBadge(fact.contextWindow, fact.input)
+        return {
+          provider: PROVIDER_ID,
+          id: fact.id,
+          name: fact.name,
+          inputModalities: [...fact.input],
+          ...badge === undefined ? {} : { badge },
+        }
+      })
   }
 
   override async resolveModel(_provider: string, model: string, _signal?: AbortSignal): Promise<LlmResolvedModelInfo> {
