@@ -69,6 +69,32 @@ describe('selectDocumentPaths', () => {
     expect(paths).not.toContain('packages/sdk/src/go.mdx')
     expect(paths).not.toContain('packages/sdk/src/models.mdx')
   })
+
+  it('drops locale translations and API-reference pages, keeping the English document', () => {
+    // The provider's dev tree really carries these: 18 locales × 5 paths plus
+    // the English page. Discovery used to try every one of them on every
+    // catalog build, which buried the usable document under a wall of
+    // timeouts and "no table" failures.
+    const paths = selectDocumentPaths([
+      'services/site/src/docs/content/console/models.mdx',
+      'services/site/src/docs/content/console/go.mdx',
+      'services/site/src/docs/content/console/api/models.mdx',
+      'services/site/src/docs/content/zh/console/models.mdx',
+      'services/site/src/docs/content/zh/console/api/models.mdx',
+      'services/site/src/docs/content/zht/console/go.mdx',
+      'services/site/src/docs/content/de/models.mdx',
+      'services/site/src/docs/v1/content/ja/models.mdx',
+      'services/site/src/docs/content/models.mdx',
+    ])
+    expect(paths).toContain('services/site/src/docs/content/console/models.mdx')
+    expect(paths).toContain('services/site/src/docs/content/console/go.mdx')
+    expect(paths).toContain('services/site/src/docs/content/models.mdx')
+    for (const path of paths) {
+      expect(path).not.toContain('/api/')
+      expect(['zh', 'zht', 'de', 'ja']).not.toContain(path.split('/')[3])
+    }
+    expect(paths).toHaveLength(3)
+  })
 })
 
 describe('mirrorsOf', () => {

@@ -2,6 +2,18 @@
 
 本文件记录 `@dan-ai-studio/dshopencodego` 插件的所有重要变更。
 
+## [0.3.4] - 2026-12-06
+
+修复文档发现把上游多语言页面当作候选，导致每次构建目录都刷屏失败、模型列表降级到上一次快照的问题。
+
+### 🐛 修复
+
+- **发现候选不再包含翻译页与 API 参考页**：`go-doc-discovery.ts` 的 `selectDocumentPaths` 原先按路径长度倒序排列所有匹配的 `models.mdx` / `go.mdx`，上游 `dev` 树现有 18 个语言 × 5 个路径共 90 个文件，于是每次构建都逐一请求各语言的 `console/models.mdx`（没有端点表）与 `console/api/models.mdx`，刷出满屏 `carried neither an allowance table nor an endpoint table` 与 CDN 超时，真正的英文主文档排在队尾。现在过滤掉语言目录与 `api/` 子路径，候选从 90 个降到 4 个，英文主文档排第一，设置页不再无谓降级。
+
+### 🧪 验证
+
+- 新增回归测试锁定上述过滤（防止上游新增语言时回归）；go-doc 相关 27 用例与全量 596 用例、typecheck、build 全通过。
+
 ## [0.3.3] - 2026-12-06
 
 把验证基线跟到 DSH `0.2.3-alpha.4` 与 pi-ai `1.8.0`，**不放宽加载门禁**——声明范围仍是 `>=0.2.3-alpha.3 <0.3.0-0`，alpha.3 实例继续可用。

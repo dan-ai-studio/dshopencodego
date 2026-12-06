@@ -64,6 +64,38 @@ const CACHE_VERSION = 1
  */
 export const DISCOVERY_COOLDOWN_MS = 60 * 60_000
 
+/**
+ * Locale directory names the provider's docs tree uses.
+ *
+ * A translation carries the same page in another language, without the
+ * endpoint table this plugin parses. Discovery used to select all of them:
+ * the provider now ships eighteen locales times five document paths, and
+ * every build tried ninety URLs, timed out on the CDN mirror, and reported a
+ * wall of "carried neither an allowance table nor an endpoint table" — the
+ * real, English document was buried at the end of the candidate list. Only
+ * the English page is a candidate; a translation is a different document,
+ * not a mirror of the one this plugin reads.
+ *
+ * The codes are kept as an explicit set rather than a single-letter pattern:
+ * a two-letter path segment can also be a real directory name, and dropping a
+ * valid document is worse than carrying one more unreachable locale.
+ */
+const LOCALE_SEGMENTS = new Set([
+  'ar', 'bs', 'br', 'da', 'de', 'es', 'fr', 'it', 'ja', 'ko', 'nb', 'no',
+  'pl', 'pt-br', 'ru', 'th', 'tr', 'uk', 'zh', 'zh-cn', 'zh-tw', 'zht',
+])
+
+/** Whether a path sits under a locale directory or the API sub-tree. */
+function isLocalisedOrApi(path: string): boolean {
+  const segments = path.split('/')
+  for (const segment of segments) {
+    if (LOCALE_SEGMENTS.has(segment.toLowerCase())) return true
+  }
+  // The API reference has its own `models.mdx`; it documents endpoints but
+  // not the Go subscription's model/protocol table this plugin reads.
+  return segments.some(segment => segment.toLowerCase() === 'api' && segments.indexOf(segment) < segments.length - 1)
+}
+
 /** What the cache file holds. */
 interface CacheFile {
   readonly version: number
@@ -87,6 +119,10 @@ interface CacheFile {
 export function selectDocumentPaths(paths: readonly string[]): readonly string[] {
   const selected: string[] = []
   for (const path of paths) {
+    // A translated page or an API-reference page is not the English model
+    // list. Skipping them here is what keeps discovery to a couple of URLs
+    // instead of ninety failures per catalog build.
+    if (isLocalisedOrApi(path)) continue
     const name = path.slice(path.lastIndexOf('/') + 1)
     // The document is the provider's Go page: a markdown file whose name
     // starts with "go". A renamed file (`go-v2.mdx`) is still that page, and
