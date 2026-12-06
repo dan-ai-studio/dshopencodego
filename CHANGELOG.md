@@ -2,6 +2,19 @@
 
 本文件记录 `@dan-ai-studio/dshopencodego` 插件的所有重要变更。
 
+## [0.3.3] - 2026-12-06
+
+把验证基线跟到 DSH `0.2.3-alpha.4` 与 pi-ai `1.8.0`，**不放宽加载门禁**——声明范围仍是 `>=0.2.3-alpha.3 <0.3.0-0`，alpha.3 实例继续可用。
+
+### 🔧 适配
+
+- **devDependencies 跟到 DSH `0.2.3-alpha.4`**：全部 `@deepseek-ai/dsh-*` 开发依赖 `0.2.3-alpha.3 → alpha.4`；`@deepseek-ai/cordis` `4.2.0-alpha.2 → alpha.3`、`cordis-plugin-include/loader` `1.2.0-alpha.2 → alpha.3`、`@deepseek-ai/schemastery` `~3.20.0-alpha.2 → alpha.3`（与 alpha.4 的 vendored 版本对齐）。`engines.dsh` 与 20 个 peer 的下界**保持 alpha.3**，因为 DSH 的通道名不代表版本新旧——stable/nightly feed 仍是 `0.2.2-rc.5`，develop 才是 alpha.4，插件门禁只看版本号。
+- **`@earendil-works/pi-ai` `1.7.0 → 1.8.0`**：1.8 的破坏性变更都在 coding-agent 层（shell 配置、SessionManager、OpenRouter 图片 API 命名），插件的 pi-ai 用法全是 type-only（`Model` / `Api` / `Usage` / `AssistantMessageEvent`），不受影响。升级顺带收获 OpenCode Go 请求体超限不再误重试、DeepSeek prompt 更新格式修正。pi 1.8 的 opencode-go 目录仍含 `mimo-v2.6-flash`，verify-scripts 锚点不变。
+
+### 🧪 验证
+
+- `typecheck`（host/client/tests 三份）、`lint`、`build` 全通过；全量套件 595 用例通过。`npm ci` 干净还原后重新验证；README 中英文版本表与验证基线一并对齐。
+
 ## [0.3.2] - 2026-11-29
 
 跟进 DSH `0.2.3-alpha.3`，并把打包的 pi-ai 升到最新 `1.7.0`。运行时代码零改动——alpha.2→alpha.3 之间本插件依赖的 LLM/attachment/credentials/typert/client-ui 各缝导出无删除，`dsh-llm` 只新增 `isModelInCatalog`，store 与 slots 的内部文件重排仍由根入口 re-export。
