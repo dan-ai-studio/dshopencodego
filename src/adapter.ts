@@ -362,11 +362,18 @@ export class OpencodeGoAdapter extends LlmAdapter {
     const snapshot = await this.catalogOf(config).forModel(model)
     const facts = snapshot.facts.get(model)
     if (facts === undefined) throw new LlmError(`opencode-go has no model "${model}"`, 'UNKNOWN_MODEL')
-    return this.modelInfo(withModelLimit(toPiModel(facts, config.baseURL), config.modelLimits))
+    // Only a cap the deployment explicitly configured is a request default.
+    // Catalog output capacity sizes the model but must not be reserved against
+    // the same context window by compaction.
+    const configured = config.modelLimits[model]?.maxTokens
+    return this.modelInfo(
+      withModelLimit(toPiModel(facts, config.baseURL), config.modelLimits),
+      configured === null || configured === undefined ? null : configured,
+    )
   }
 
   /** Describe one model: capacities plus the reasoning levels it really offers. */
-  private modelInfo(model: Model<Api>): LlmResolvedModelInfo {
+  private modelInfo(model: Model<Api>, defaultMaxTokens: number | null = model.maxTokens): LlmResolvedModelInfo {
     const reasoning: Pick<LlmResolvedModelInfo, 'reasoning'> = {}
     const levels = model.reasoning ? getSupportedThinkingLevels(model) : []
     if (levels.length > 0) {
@@ -392,7 +399,7 @@ export class OpencodeGoAdapter extends LlmAdapter {
       context: { contextWindow: model.contextWindow },
       // The route's own output ceiling, so the host materializes it when a
       // caller names none and a caller that does name one still wins.
-      defaultMaxTokens: model.maxTokens,
+      ...defaultMaxTokens === null ? {} : { defaultMaxTokens },
       ...reasoning,
     }
   }

@@ -293,7 +293,7 @@ describe('adapter on the wire', () => {
     }
   })
 
-  it('exposes the route output ceiling, including a configured per-model cap', async () => {
+  it('exposes only a configured per-model output cap as a request default', async () => {
     const server = await gateway({ listing: ['mimo-v2.6-flash'] })
     const stub = stubModelsDev(modelsDevDocument({
       'mimo-v2.6-flash': {
@@ -302,7 +302,9 @@ describe('adapter on the wire', () => {
     }))
     try {
       const advertised = await adapterFor(server).resolveModel('opencode-go', 'mimo-v2.6-flash')
-      expect(advertised.defaultMaxTokens).toBe(131_072)
+      // A catalog output ceiling sizes the model but is not a request default:
+      // compaction must not reserve it against the same context window.
+      expect(advertised.defaultMaxTokens).toBeUndefined()
       const capped = await adapterFor(server, { modelLimits: { 'mimo-v2.6-flash': { maxTokens: 8_192 } } })
         .resolveModel('opencode-go', 'mimo-v2.6-flash')
       expect(capped.defaultMaxTokens).toBe(8_192)
@@ -320,7 +322,27 @@ describe('adapter on the wire', () => {
     try {
       const resolved = await adapterFor(server).resolveModel('opencode-go', 'zz-new')
       expect(resolved.context).toMatchObject({ contextWindow: 1_000_000 })
-      expect(resolved.defaultMaxTokens).toBe(128_000)
+      expect(resolved.defaultMaxTokens).toBeUndefined()
+    } finally {
+      stub.restore()
+    }
+  })
+
+  it('does not expose an output ceiling that fills the whole context', async () => {
+    // A beta gateway entry declares output == context. The catalog still sizes
+    // the model, but exposing that number as a request default gives compaction
+    // no message budget, so only an explicit per-model cap may become one.
+    const server = await gateway({ listing: ['subq-savant-1.4-free'] })
+    const stub = stubModelsDev(modelsDevDocument({
+      'subq-savant-1.4-free': {
+        name: 'SubQ Savant 1.4 Free',
+        limit: { context: 4_194_304, output: 4_194_304 },
+      },
+    }))
+    try {
+      const resolved = await adapterFor(server).resolveModel('opencode-go', 'subq-savant-1.4-free')
+      expect(resolved.context).toEqual({ contextWindow: 4_194_304 })
+      expect(resolved.defaultMaxTokens).toBeUndefined()
     } finally {
       stub.restore()
     }

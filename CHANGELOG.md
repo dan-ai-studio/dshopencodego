@@ -2,6 +2,18 @@
 
 本文件记录 `@dan-ai-studio/dshopencodego` 插件的所有重要变更。
 
+## [0.3.7] - 2026-12-07
+
+修复 `SubQ Savant 1.4 Free` 一类把最大输出声明成整个上下文窗口的模型：切换模型不再因压缩预算为零而失败。
+
+### 🐛 修复
+
+- **catalog 输出上限不再自动成为请求默认**：`resolveModel` 现在只把用户在 `modelLimits[model].maxTokens` 显式配置的输出上限暴露成 `defaultMaxTokens`，与 DSH 自带 `llm-pi-ai` 的语义一致——catalog 的 `maxTokens` 只描述模型能力，不表示每次请求固定预留。此前网关声明 `limit.output === limit.context`（如 `subq-savant-1.4-free` 的 `4194304/4194304`）时，compaction 按 `contextWindow - reservedCompletionTokens` 得到零消息预算，切换模型直接失败；现在没有显式 cap 时 reserved 回落为零，模型可以正常切换，请求侧仍由现有 context-fit 按输入占用收缩输出。显式配置 per-model cap 时仍会暴露 `defaultMaxTokens`，用户可主动恢复该行为。
+
+### 🧪 验证
+
+- 回归测试覆盖 `output == context` 模型、普通 catalog 上限不再暴露、显式 per-model cap 仍暴露；全量 68 文件 / 603 用例、typecheck、lint、build 全通过。
+
 ## [0.3.6] - 2026-12-06
 
 上下文与输入类型从行内徽标改为**悬停提示**：模型列表只显示名字，悬停某模型才提示「上下文 · 输入类型」。
