@@ -2,6 +2,21 @@
 
 本文件记录 `@dan-ai-studio/dshopencodego` 插件的所有重要变更。
 
+## [0.3.12] - 2026-12-07
+
+依赖新鲜度检查恢复可用，并按声明范围升级开发依赖。
+
+### 🔧 变更
+
+- **开发依赖**：`vitest` 与 `@vitest/coverage-v8` 5.1.1 → 5.1.2；`oxlint` 1.94.0 → 1.96.0；`@types/node` 22.20.5 → 24.19.4（与 `engines.node` 的下界对齐）；`@types/react` 18.3.31 → 18.3.32；`undici` 8.12.4 → 8.14.1（保持 `~` 精确到 patch）。
+- **Node 版本策略不变**：`engines.node` 仍是 `^24.22.3 || >=26.13.1`，与官方 DSH 完全一致；CI 以 Node 24 为基线并加测 26。本机是 26.13.1，在允许范围内，不做“全面转向 26”。
+- **未升级的主版本**：`react`/`react-dom` 仍为 18（DSH client 的 peer 是 React 18），`@types/react`/`@types/react-dom` 因此也不能单独升到 19。
+
+### 🧪 验证
+
+- `npm outdated`：声明范围内无更新；`npm audit`：0 漏洞。
+- 全量 67 文件 / 606 用例、三套 typecheck、lint、build 全通过。
+
 ## [0.3.11] - 2026-12-07
 
 连接超时变成可配置，并把持续集成与代码质量的门禁补齐。
