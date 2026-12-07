@@ -2,6 +2,20 @@
 
 本文件记录 `@dan-ai-studio/dshopencodego` 插件的所有重要变更。
 
+## [0.3.10] - 2026-12-07
+
+补齐 0.3.7 没覆盖到的一条路径：`prepareCall` 仍把 catalog 输出上限当作请求默认值，导致 `output == context` 的模型（如 `subq-savant-1.4-free`）把整个上下文窗口都算成完成预留，DSH compaction 没有消息预算。
+
+### 🐛 修复
+
+- **`prepareCall` 与 `resolveModel` 对齐**：`src/adapter.ts` 的 `prepareCall` 调用 `modelInfo(model)` 时没有传第二个参数，默认参数取 `model.maxTokens`（catalog 的 output 上限）。`subq-savant-1.4-free` 的上游声明是 `4194304/4194304`，于是 host 收到 `defaultMaxTokens = 4194304`，与 `contextWindow` 相等；`compaction-basic` 计算 `messageBudgetTokens = contextWindow - reservedCompletionTokens` 得到 0，上下文到达阈值时只会抛 `TargetPressureConfigError`，不会压缩。现在 `prepareCall` 只暴露显式配置的 `modelLimits[model].maxTokens`，未配置时不写 `defaultMaxTokens`。
+- **输出上限装配只取显式配置**：`generate` 里传给 `resolveFittedMaxTokens` 的 `routeMaxTokens` 也从 catalog 输出值改为显式配置值，避免调用方没有点名上限时用上游自称的能力值装配请求。catalog 输出值仍作为模型能力描述保留，不再变成每次请求的预留。
+
+### 🧪 验证
+
+- 新增回归：`prepareCall` 对普通 catalog 上限不暴露 `defaultMaxTokens`；`output == context` 的模型同样不暴露；显式 `modelLimits` 仍原样暴露。
+- 全量 66 文件 / 601 用例、typecheck、lint、build 全通过。
+
 ## [0.3.9] - 2026-12-07
 
 修复 `SubQ Savant 1.4 Free` 带历史工具结果时返回 400 的问题：协议决策改为「实时网关 / models.dev 优先于旧文档表」，让该模型走它真实声明的 Responses API。

@@ -502,7 +502,15 @@ export class OpencodeGoAdapter extends LlmAdapter {
       this.logUnstartedFailure(config, model, error)
       throw error
     }
-    const prepared = this.modelInfo(withModelLimit(toPiModel(facts, config.baseURL), config.modelLimits))
+    // The same rule as `resolveModel`: only a cap the deployment configured is a
+    // request default. The catalog's output figure describes the model, not how
+    // much completion budget this deployment reserves, so a model whose output
+    // equals its context window must not reserve the whole window.
+    const configured = config.modelLimits[model]?.maxTokens
+    const prepared = this.modelInfo(
+      withModelLimit(toPiModel(facts, config.baseURL), config.modelLimits),
+      configured === null || configured === undefined ? null : configured,
+    )
     return {
       model: prepared,
       stream: options => {
@@ -584,7 +592,10 @@ export class OpencodeGoAdapter extends LlmAdapter {
       maxTokens = resolveFittedMaxTokens({
         modelId: model.id,
         contextWindow: model.contextWindow,
-        routeMaxTokens: model.maxTokens,
+        // The catalog output figure is a capability, not a reservation: only a
+        // configured cap may become this request's output ceiling. An
+        // unconfigured route leaves the field to the upstream default.
+        routeMaxTokens: ceiling ?? undefined,
         requestedMaxTokens: requested,
         estimatedInputTokens,
       })

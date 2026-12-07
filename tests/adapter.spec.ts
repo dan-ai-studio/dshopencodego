@@ -593,10 +593,43 @@ describe('prepareCall generation', () => {
       const adapter = adapterFor(server)
       const prepared = await adapter.prepareCall('opencode-go', 'glm-5.3')
       expect(prepared.model).toMatchObject({ provider: 'opencode-go', id: 'glm-5.3' })
+      // The catalog output figure is a capability, not a reservation.
+      expect(prepared.model.defaultMaxTokens).toBeUndefined()
       const chunks = await collect(prepared.stream(options('glm-5.3', { sessionId: 'session-prepared' as never })))
       const request = server.requests.find(entry => entry.path.endsWith('/chat/completions'))
       expect(request).toBeDefined()
       expect(request!.headers[SESSION_HEADER]).toBe('session-prepared')
+      expect(chunks.at(-1)).toMatchObject({ type: 'finish' })
+    } finally {
+      stub.restore()
+    }
+  })
+
+  it('exposes only an explicitly configured output cap as the request default', async () => {
+    const server = await gateway({ listing: ['glm-5.3'] })
+    const stub = stubModelsDev(DOCUMENT)
+    try {
+      const adapter = adapterFor(server, { modelLimits: { 'glm-5.3': { maxTokens: 4_096 } } })
+      const prepared = await adapter.prepareCall('opencode-go', 'glm-5.3')
+      expect(prepared.model.defaultMaxTokens).toBe(4_096)
+    } finally {
+      stub.restore()
+    }
+  })
+
+  it('never reserves a catalog output limit that equals the context window', async () => {
+    const document = modelsDevDocument({
+      'equal-limits': { name: 'Equal Limits', limit: { context: 1_000_000, output: 1_000_000 } },
+    })
+    const server = await gateway({ listing: ['equal-limits'] })
+    const stub = stubModelsDev(document)
+    try {
+      const adapter = adapterFor(server)
+      const prepared = await adapter.prepareCall('opencode-go', 'equal-limits')
+      // The host reserves this against the same window; a catalog output figure
+      // equal to the context must never become that reservation.
+      expect(prepared.model.defaultMaxTokens).toBeUndefined()
+      const chunks = await collect(prepared.stream(options('equal-limits', { sessionId: 'session-equal' as never })))
       expect(chunks.at(-1)).toMatchObject({ type: 'finish' })
     } finally {
       stub.restore()
