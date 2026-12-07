@@ -53,6 +53,12 @@ export const DEFAULT_REFRESH_MINUTES = 60
 /** Default maximum idle interval while one stream read is outstanding. */
 const DEFAULT_STREAM_IDLE_TIMEOUT_MS = 300_000
 
+/** Default wait for one TCP connection to the gateway; undici's own default. */
+export const DEFAULT_CONNECT_TIMEOUT_MS = 10_000
+
+/** Ceiling for the connect timeout: Node turns an overflowing timer into 1ms. */
+export const MAX_CONNECT_TIMEOUT_MS = MAX_TIMER_DELAY_MS
+
 /**
  * One model's configured capacities. Every field is optional so a deployment
  * overrides only the value it needs; `null` explicitly selects the catalog
@@ -96,6 +102,13 @@ export interface OpencodeGoConfig {
    * requests.
    */
   keepAliveTimeoutMs: number
+  /**
+   * Longest wait for the gateway's TCP connection, in milliseconds.
+   *
+   * A connection that never comes up costs this much and then falls back to
+   * the system's own resolution, so a pin that is gone is not paid for twice.
+   */
+  connectTimeoutMs: number
   /** Per-model capacity overrides; an absent field inherits the catalog value. */
   modelLimits: OpencodeGoModelLimits
   /**
@@ -147,6 +160,9 @@ const fields = {
   // once and say so only in a warning on stderr. The bound here is what
   // keeps that unreachable.
   keepAliveTimeoutMs: z.number().step(1).min(1).max(MAX_KEEP_ALIVE_TIMEOUT_MS).default(DEFAULT_KEEP_ALIVE_TIMEOUT_MS),
+  // Bounded by the same timer ceiling: undici turns an overflowing delay into
+  // an immediate timeout, so the schema keeps it unreachable.
+  connectTimeoutMs: z.number().step(1).min(1).max(MAX_TIMER_DELAY_MS).default(DEFAULT_CONNECT_TIMEOUT_MS),
   modelLimits: z.dict(z.union([z.const(null), z.object({
     contextWindow: z.union([z.const(null), z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER)]),
     maxTokens: z.union([z.const(null), z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER)]),

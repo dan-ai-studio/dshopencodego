@@ -179,14 +179,16 @@ export function observePool(next: PoolObserver | undefined): void {
  * @param keepAliveTimeoutMs - how long an idle connection is kept.
  * @returns the dispatcher.
  */
-function dispatcherFor(host: string, address: string, keepAliveTimeoutMs: number): Dispatcher {
-  const key = `${host}@${address}@${String(keepAliveTimeoutMs)}`
+function dispatcherFor(host: string, address: string, keepAliveTimeoutMs: number, connectTimeoutMs: number): Dispatcher {
+  const key = `${host}@${address}@${String(keepAliveTimeoutMs)}@${String(connectTimeoutMs)}`
   if (current?.key === key) return current.agent
   const previous = current
   void previous?.agent.close()
   if (previous !== undefined) observer?.close(previous.key)
   const agent = new Agent({
-    connect: { lookup: pinnedLookup(address) },
+    // The connect timeout bounds one TCP handshake; a pinned address that
+    // never answers is then treated as gone instead of hanging the request.
+    connect: { lookup: pinnedLookup(address), timeout: connectTimeoutMs },
     keepAliveTimeout: keepAliveTimeoutMs,
     keepAliveMaxTimeout: keepAliveTimeoutMs,
   })
@@ -245,12 +247,12 @@ const SPENT_ADDRESS_CODES: ReadonlySet<string> = new Set([
  * @returns the first code found, or undefined.
  */
 function codeOf(error: unknown): string | undefined {
-  let current: unknown = error
+  let cursor: unknown = error
   for (let depth = 0; depth < 8; depth += 1) {
-    if (current === null || typeof current !== 'object') return undefined
-    const code = (current as { code?: unknown }).code
+    if (cursor === null || typeof cursor !== 'object') return undefined
+    const code = (cursor as { code?: unknown }).code
     if (typeof code === 'string') return code
-    current = (current as { cause?: unknown }).cause
+    cursor = (cursor as { cause?: unknown }).cause
   }
   return undefined
 }
@@ -364,7 +366,11 @@ async function edgeRefused(response: Response): Promise<boolean> {
  * @param keepAliveTimeoutMs - how long an idle connection is kept.
  * @returns the fetch to use.
  */
-export function gatewayFetch(pin: GatewayPin, keepAliveTimeoutMs: number): typeof fetch {
+export function gatewayFetch(
+  pin: GatewayPin,
+  keepAliveTimeoutMs: number,
+  connectTimeoutMs = 10_000,
+): typeof fetch {
   const address = pin.address
   // Nothing is pinned: the system's own fetch, with nothing added to it.
   if (address === undefined) return globalThis.fetch
@@ -375,7 +381,7 @@ export function gatewayFetch(pin: GatewayPin, keepAliveTimeoutMs: number): typeo
     // The address is known to be gone: do not pay for it twice.
     if (isPinSpent(pin)) return globalThis.fetch(input, init)
     try {
-      const dispatcher = dispatcherFor(pin.host, address, keepAliveTimeoutMs)
+      const dispatcher = dispatcherFor(pin.host, address, keepAliveTimeoutMs, connectTimeoutMs)
       const response = await dispatchingFetch(input, {
         ...init,
         dispatcher,

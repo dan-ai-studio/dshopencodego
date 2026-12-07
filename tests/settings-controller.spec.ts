@@ -213,6 +213,18 @@ describe('settings controller', () => {
     expect(test.writes).toEqual([{ field: 'keepAliveTimeoutMs', value: 30_000 }])
   })
 
+  it('writes the connect timeout in milliseconds and refuses one out of range', async () => {
+    const test = harness()
+    const controller = new SectionController(test.services)
+    await settle()
+    await controller.setConnectTimeoutSeconds(0)
+    await controller.setConnectTimeoutSeconds(1.5)
+    await controller.setConnectTimeoutSeconds(2_147_484)
+    expect(test.writes).toHaveLength(0)
+    await controller.setConnectTimeoutSeconds(15)
+    expect(test.writes).toEqual([{ field: 'connectTimeoutMs', value: 15_000 }])
+  })
+
   it('exposes no image-budget setting at all', async () => {
     const test = harness()
     const controller = new SectionController(test.services)

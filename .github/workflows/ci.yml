@@ -21,9 +21,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 22 mirrors the DSH floor this plugin declares; 24 keeps the open
-        # upper bound of `engines.node` honest.
-        node: [22, 24]
+        # Both sides of `engines.node` are exercised: 24 is its floor and 26 is
+        # the next supported major. Testing a version the package refuses to
+        # install on proves nothing.
+        node: [24, 26]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

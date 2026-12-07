@@ -173,9 +173,9 @@ function readReplayState(value: unknown): PiAiReplayState {
   }
   const blocks = envelope['blocks']
   if (!Array.isArray(blocks)) return invalidReplay('blocks must be an array')
-  for (const [index, value] of blocks.entries()) {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) return invalidReplay(`block ${index} must be an object`)
-    const block = value as Record<string, unknown>
+  for (const [index, rawBlock] of blocks.entries()) {
+    if (typeof rawBlock !== 'object' || rawBlock === null || Array.isArray(rawBlock)) return invalidReplay(`block ${index} must be an object`)
+    const block = rawBlock as Record<string, unknown>
     if (!['text', 'reasoning', 'tool-call'].includes(String(block['type']))) {
       return invalidReplay(`block ${index} has an unknown type`)
     }

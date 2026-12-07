@@ -20,6 +20,15 @@ import type { RequestLogSnapshot } from '../request-log/contract.ts'
 import type { UpdateStatus } from '../update/contract.ts'
 import { PACKAGE_NAME, REPOSITORY } from '../update/check.ts'
 import { DEFAULT_KEEP_ALIVE_TIMEOUT_MS, MAX_KEEP_ALIVE_TIMEOUT_SECONDS } from '../network/keep-alive.ts'
+
+/**
+ * Bounds for the connect timeout, in seconds.
+ *
+ * Mirrors `connectTimeoutMs` in `src/config.ts`: the page edits seconds while
+ * the profile stores milliseconds, and the Host schema is the authority.
+ */
+const DEFAULT_CONNECT_TIMEOUT_SECONDS = 10
+const MAX_CONNECT_TIMEOUT_SECONDS = Math.floor(2_147_483_647 / 1000)
 import {
   DEFAULT_REQUEST_LOG_MAX_ENTRIES,
   MAX_REQUEST_LOG_MAX_ENTRIES,
@@ -43,6 +52,8 @@ interface SectionSettings {
   readonly pinnedAddresses: Record<string, string>
   /** Idle time a gateway connection is kept, in milliseconds. */
   readonly keepAliveTimeoutMs: number
+  /** Longest wait for one TCP connection to the gateway, in milliseconds. */
+  readonly connectTimeoutMs: number
   /** Whether the per-request log records anything at all. */
   readonly requestLogEnabled: boolean
   /** Whether the request log keeps debug detail. */
@@ -275,6 +286,7 @@ function settingsOf(value: unknown): SectionSettings | undefined {
   // schema's own default then applies — the same number an unwritten field
   // means everywhere else.
   const keepAlive = record['keepAliveTimeoutMs']
+  const connect = record['connectTimeoutMs']
   // The request-log master switch defaults off; the debug switch stays
   // off. An old profile that never wrote these fields reads the same
   // values the schema fills in.
@@ -286,6 +298,7 @@ function settingsOf(value: unknown): SectionSettings | undefined {
     refreshMinutes: minutes,
     pinnedAddresses: Object.fromEntries(pinEntries) as Record<string, string>,
     keepAliveTimeoutMs: typeof keepAlive === 'number' ? keepAlive : DEFAULT_KEEP_ALIVE_TIMEOUT_MS,
+    connectTimeoutMs: typeof connect === 'number' ? connect : DEFAULT_CONNECT_TIMEOUT_SECONDS * 1000,
     requestLogEnabled: typeof requestLogEnabled === 'boolean' ? requestLogEnabled : false,
     requestLogDebug: typeof requestLogDebug === 'boolean' ? requestLogDebug : false,
     requestLogMaxEntries: typeof requestLogMaxEntries === 'number'
@@ -875,6 +888,23 @@ export class SectionController {
   }
 
   /**
+   * Set how long one TCP connection attempt may take, clamped to the schema's
+   * own bounds. Seconds on screen, milliseconds on the wire, for the same
+   * reason as the keep-alive field.
+   */
+  async setConnectTimeoutSeconds(seconds: number): Promise<void> {
+    const scope = this.services.scope
+    const current = this.state.settings
+    if (scope === undefined || current === undefined || !this.state.writable) return
+    if (!Number.isSafeInteger(seconds) || seconds < 1 || seconds > MAX_CONNECT_TIMEOUT_SECONDS) return
+    const milliseconds = seconds * 1000
+    await this.write(
+      () => scope.set('connectTimeoutMs', milliseconds),
+      () => this.set({ settings: { ...current, connectTimeoutMs: milliseconds } }),
+    )
+  }
+
+  /**
    * Flip the request-log master switch. Off (the default) means no record is
    * kept and the request path reads exactly as without the log.
    */
@@ -1334,6 +1364,20 @@ export function Section({ controller, t, getLocale, openRequestLog }: SectionInj
           onChange={event => { void controller.setKeepAliveTimeoutSeconds(Number(event.target.value)) }}
         />
         <span className={css.hint}>{t('keepAliveHint')}</span>
+      </div>
+      <div className={css.row}>
+        <label className={css.hint} htmlFor="dshopencodego-connect">{t('connectTimeoutLabel')}</label>
+        <input
+          id="dshopencodego-connect"
+          className={css.number}
+          type="number"
+          min={1}
+          max={MAX_CONNECT_TIMEOUT_SECONDS}
+          disabled={!editable || state.saving}
+          value={state.settings === undefined ? '' : Math.round(state.settings.connectTimeoutMs / 1000)}
+          onChange={event => { void controller.setConnectTimeoutSeconds(Number(event.target.value)) }}
+        />
+        <span className={css.hint}>{t('connectTimeoutHint')}</span>
       </div>
       <div className={css.row}>
         <strong>{t('requestLogTitle')}</strong>

@@ -538,7 +538,7 @@ describe('pool observation', () => {
 
       await (await request(`${base}/`)).text()
       expect(events.map(event => event.type)).toEqual(['create'])
-      expect(events[0]?.key).toBe(`localhost@127.0.0.2@${KEEP_ALIVE_MS}`)
+      expect(events[0]?.key).toBe(`localhost@127.0.0.2@${KEEP_ALIVE_MS}@10000`)
 
       await closeDispatcher()
       expect(events.map(event => event.type)).toEqual(['create', 'close'])

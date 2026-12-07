@@ -210,6 +210,7 @@ export function apply(ctx: Context, raw?: unknown): void {
   const gatewayRequest = (): typeof fetch => fetchThroughPin(
     resolveGatewayPin(current().pinnedAddresses, current().baseURL),
     current().keepAliveTimeoutMs,
+    current().connectTimeoutMs,
   )
   const adapter = new OpencodeGoAdapter({
     config: current,

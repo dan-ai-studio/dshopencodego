@@ -32,11 +32,13 @@ import css from './request-log.module.css'
  * 轮询只为 running 行的进度；写完后记录便不再变化。内容未变时保留旧快照
  * 引用，让整张表不必每两秒重渲染一遍。
  */
+function runningKey(snapshot: RequestLogSnapshot): string {
+  return JSON.stringify(snapshot.entries.filter(entry => entry.running === true))
+}
+
 function unchangedLog(previous: RequestLogSnapshot, next: RequestLogSnapshot): boolean {
   if (previous.totalRecords !== next.totalRecords || previous.entries.length !== next.entries.length) return false
-  const running = (snapshot: RequestLogSnapshot): string =>
-    JSON.stringify(snapshot.entries.filter(entry => entry.running === true))
-  return running(previous) === running(next)
+  return runningKey(previous) === runningKey(next)
 }
 
 /** What the page reads from the Host. */
@@ -302,6 +304,19 @@ function timelineOf(
   }
 }
 
+/** The legend groups the two streaming shades under one key. */
+function legendKey(kind: TimelineBlock['kind']): string {
+  return kind === 'streamAlt' ? 'stream' : kind
+}
+
+/**
+ * A head cell for a column no click can order. Phases and tools read as
+ * shapes, not magnitudes, so they stay out of the sort contract.
+ */
+function plainHead(label: string, hint?: string): React.JSX.Element {
+  return <th title={hint}>{label}</th>
+}
+
 /** A share as whole percent, or a dash when it is unknown. */
 function percent(value: number | undefined): string {
   return value === undefined ? '—' : `${(value * 100).toFixed(0)}%`
@@ -419,7 +434,7 @@ export function RequestLogPage({ readLog, enabled, canOpenSession, openSession, 
         // 让 memo 行收到新引用并刷新进度；已完成行保持原引用，不再重渲染。
         return {
           ...next,
-          entries: next.entries.map(entry => entry.running === true ? { ...entry } : entry),
+          entries: next.entries.map(entry => entry.running === true ? Object.assign({}, entry) : entry),
         }
       })
       setFailure(undefined)
@@ -522,14 +537,6 @@ export function RequestLogPage({ readLog, enabled, canOpenSession, openSession, 
     )
   }
 
-  /**
-   * A head cell for a column no click can order. Phases and tools read as
-   * shapes, not magnitudes, so they stay out of the sort contract.
-   */
-  const plainHead = (label: string, hint?: string): React.JSX.Element => (
-    <th title={hint}>{label}</th>
-  )
-
   /** One phase total, for the compact bar's spoken summary. */
   const phaseSummary = useCallback((timeline: PhaseTimeline): string => {
     const totals = new Map<string, { label: string; total: number }>()
@@ -561,7 +568,7 @@ export function RequestLogPage({ readLog, enabled, canOpenSession, openSession, 
    * mini bar draw the same blocks; only the frame around them differs.
    */
   const phaseBlocks = useCallback((timeline: PhaseTimeline, live: boolean): React.JSX.Element[] => {
-    const percent = (at: number): string => `${((at / timeline.end) * 100).toFixed(2)}%`
+    const offsetPercent = (at: number): string => `${((at / timeline.end) * 100).toFixed(2)}%`
     // The tail shimmers only while the request is still alive; a finished
     // row is fully static.
     const liveIndex = live
@@ -576,8 +583,8 @@ export function RequestLogPage({ readLog, enabled, canOpenSession, openSession, 
         key={`${block.kind}-${index}`}
         className={`${css.timelineSeg} ${kindClass(block.kind)}${block.kind === 'prep' && prepHeavy ? ` ${css.timelinePrepHeavy}` : ''}${index === liveIndex ? ` ${css.timelineLive}` : ''}`}
         style={{
-          left: percent(block.from),
-          width: percent(Math.max(0, block.to - block.from)),
+          left: offsetPercent(block.from),
+          width: offsetPercent(Math.max(0, block.to - block.from)),
         }}
         title={`${block.label} ${duration(block.to - block.from)}`}
       />
@@ -587,7 +594,7 @@ export function RequestLogPage({ readLog, enabled, canOpenSession, openSession, 
         <div
           key="response"
           className={css.timelineRespTick}
-          style={{ left: percent(Math.min(timeline.responseAt, timeline.end)) }}
+          style={{ left: offsetPercent(Math.min(timeline.responseAt, timeline.end)) }}
           title={`${t('requestLogTimelineFirstByte')} ${duration(timeline.responseAt)}`}
         />,
       )
@@ -651,7 +658,7 @@ export function RequestLogPage({ readLog, enabled, canOpenSession, openSession, 
   // so the other forty-nine rows are reconciled away instead of re-rendered.
   // The component type itself is memoized too, so the helpers it closes over
   // stay stable across renders and the memo comparison is not defeated.
-  const Row = useMemo(() => React.memo(function Row({ entry, repeatSession }: { entry: RequestLogEntry; repeatSession: boolean }): React.JSX.Element {
+  const Row = useMemo(() => React.memo(function RequestRow({ entry, repeatSession }: { entry: RequestLogEntry; repeatSession: boolean }): React.JSX.Element {
     const state = entry.running === true ? 'rowRunning' : !entry.ok ? 'rowFail' : (entry.tps !== undefined && entry.tps < 5 ? 'rowSlow' : 'rowOk')
     const session = sessionLabel(entry.session)
     const prepHeavy = entry.prepMs !== undefined && entry.prepMs >= HEAVY_PREP_MS
@@ -769,8 +776,6 @@ export function RequestLogPage({ readLog, enabled, canOpenSession, openSession, 
                   // and the response tick names the gateway's answer inside
                   // the wait.
                   const legend: Array<{ key: string; swatch: string | undefined; text: string }> = []
-                  const legendKey = (kind: TimelineBlock['kind']): string =>
-                    kind === 'streamAlt' ? 'stream' : kind
                   for (const block of timeline.blocks) {
                     const key = legendKey(block.kind)
                     const seen = legend.some(item => item.key === key)

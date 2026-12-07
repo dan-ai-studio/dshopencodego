@@ -9,5 +9,14 @@
       "varsIgnorePattern": "^_",
       "caughtErrorsIgnorePattern": "^_"
     }]
-  }
+  },
+  "overrides": [
+    {
+      "files": ["src/**/*.ts", "src/**/*.tsx"],
+      "rules": {
+        "no-shadow": "error",
+        "preserve-caught-error": "error"
+      }
+    }
+  ]
 }

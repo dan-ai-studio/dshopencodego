@@ -160,6 +160,7 @@ function configFor(baseURL: string, streamIdleTimeoutMs: number): OpencodeGoConf
     refreshMinutes: 60,
     streamIdleTimeoutMs,
     keepAliveTimeoutMs: 600_000,
+    connectTimeoutMs: 10_000,
     modelLimits: {},
     modelProtocols: {},
     pinnedAddresses: {},

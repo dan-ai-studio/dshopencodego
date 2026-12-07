@@ -8,6 +8,9 @@ import { OpencodeGoCatalog } from '../src/catalog/index.ts'
 import { OpencodeGoCatalogService } from '../src/catalog/service.ts'
 import { UsageMeter } from '../src/usage/meter.ts'
 import { OpencodeGoUsageService } from '../src/usage/service.ts'
+import { OpencodeGoNetworkService } from '../src/network/service.ts'
+import { OpencodeGoRequestLogService } from '../src/request-log/service.ts'
+import { RequestLog } from '../src/request-log/store.ts'
 import { offlineDocument, startMockGateway, stubModelsDev, modelsDevDocument } from './mock-gateway.ts'
 import type { MockGateway } from './mock-gateway.ts'
 
@@ -121,6 +124,32 @@ describe('OpencodeGoUsageService', () => {
     const error = await service.readWindows().catch(error => error)
     expect(error).toMatchObject({ code: 'dshopencodego/usage-unavailable' })
     expect(error.details).toMatchObject({ retryable: true, retainPrevious: true })
+  })
+})
+
+describe('OpencodeGoNetworkService', () => {
+  it('reports the configured pin for the gateway', async () => {
+    const service = new OpencodeGoNetworkService(CTX, {
+      baseURL: () => 'https://opencode.ai/inference/go/v1',
+      pinnedAddresses: () => ({ 'opencode.ai': '162.159.1.2' }),
+    })
+    await expect(service.readNetwork()).resolves.toEqual({ host: 'opencode.ai', address: '162.159.1.2' })
+  })
+
+  it('reports the gateway name alone when nothing is pinned', async () => {
+    const service = new OpencodeGoNetworkService(CTX, {
+      baseURL: () => 'https://opencode.ai/inference/go/v1',
+      pinnedAddresses: () => ({}),
+    })
+    await expect(service.readNetwork()).resolves.toEqual({ host: 'opencode.ai' })
+  })
+})
+
+describe('OpencodeGoRequestLogService', () => {
+  it('reads the ring through the live bound', () => {
+    const log = new RequestLog({ enabled: () => true, debug: () => false, maxEntries: () => 10 })
+    const service = new OpencodeGoRequestLogService(CTX, { log, maxEntries: () => 3 })
+    expect(service.readLog()).toMatchObject({ entries: [], totalRecords: 0, droppedRecords: 0 })
   })
 })
 

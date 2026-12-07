@@ -86,6 +86,6 @@ describe('peer coverage', () => {
     }
     // Only the runtime DSH 0.2.3-alpha.3 ships: the 4.1.x branches went with
     // the earlier support range.
-    expect(packageJson.peerDependencies['@deepseek-ai/cordis']).toBe('4.2.0-alpha.2')
+    expect(packageJson.peerDependencies['@deepseek-ai/cordis']).toBe('4.2.0-alpha.3')
   })
 })

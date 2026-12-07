@@ -552,7 +552,7 @@ export class OpencodeGoCatalog {
   private async build(signal?: AbortSignal, retry = true): Promise<CatalogSnapshot> {
     const builtin = builtinModels(this.options.baseURL)
     const readDocument = this.options.readDocument
-      ?? ((signal?: AbortSignal) => fetchGoDocument(signal, { cacheDir: this.options.cacheDir }))
+      ?? ((inner?: AbortSignal) => fetchGoDocument(inner, { cacheDir: this.options.cacheDir }))
     const [listingResult, metadata, documentation] = await Promise.allSettled([
       fetchModelListing(this.options.baseURL, undefined, this.options.fetch?.()),
       this.refreshMetadata(builtin, retry),
@@ -909,7 +909,7 @@ export class OpencodeGoCatalog {
       } catch (second: unknown) {
         // The first reason is the one that happened first, and it is usually
         // the more specific one; the second is appended because it may differ.
-        throw new Error(`${reasonText(first)}; retry: ${reasonText(second)}`)
+        throw new Error(`${reasonText(first)}; retry: ${reasonText(second)}`, { cause: second })
       }
     }
   }

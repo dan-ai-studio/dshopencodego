@@ -91,10 +91,10 @@ function ActiveUsage({
       setFailure(undefined)
       setUpdatedAt(Date.now())
     } catch (error: unknown) {
-      const failure = failureOf(error)
-      setFailure(failure)
+      const nextFailure = failureOf(error)
+      setFailure(nextFailure)
       // A reading from a different account must not be shown as this one's.
-      if (!failure.retainPrevious) {
+      if (!nextFailure.retainPrevious) {
         setWindows(undefined)
         setUpdatedAt(undefined)
       }
@@ -158,9 +158,9 @@ function ActiveUsage({
       </div>}
       {windows === undefined && failure === undefined && <p className={css.hint}>{t('usageLoading')}</p>}
       {windows !== undefined && ([['rolling', 'usageRolling'], ['weekly', 'usageWeekly'], ['monthly', 'usageMonthly']] as const)
-        .map(([key, label]) => <div className={css.window} key={key}>
-          <div className={css.row}><span>{t(label)}</span><strong>{windows[key].percent}%</strong></div>
-          <progress className={css.progress} max={100} value={Math.min(100, windows[key].percent)} aria-label={t(label)} />
+        .map(([key, windowLabel]) => <div className={css.window} key={key}>
+          <div className={css.row}><span>{t(windowLabel)}</span><strong>{windows[key].percent}%</strong></div>
+          <progress className={css.progress} max={100} value={Math.min(100, windows[key].percent)} aria-label={t(windowLabel)} />
           <div className={css.hint}>{t('usageResets')} {new Date(windows[key].resetsAt).toLocaleString(getLocale?.())}</div>
           {windows[key].status === 'rate-limited' && <div className={css.limited}>{t('usageLimited')}</div>}
         </div>)}

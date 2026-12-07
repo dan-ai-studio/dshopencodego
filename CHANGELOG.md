@@ -2,6 +2,29 @@
 
 本文件记录 `@dan-ai-studio/dshopencodego` 插件的所有重要变更。
 
+## [0.3.11] - 2026-12-07
+
+连接超时变成可配置，并把持续集成与代码质量的门禁补齐。
+
+### ✨ 新增
+
+- **`connectTimeoutMs`**：建立一次 TCP 连接的最长等待，默认 `10000`（undici 的默认值），上限 `2147483647`。它被传给固定地址连接池的 `connect.timeout`，并进入连接池 key，所以改配置会重建池。超时仍按“该地址失效”处理：标记 pin 已失效，改用系统解析重试。设置页新增“连接超时（秒）”输入，README 中英同步。
+
+### 🔧 变更
+
+- **CI 矩阵**：`[22, 24]` → `[24, 26]`，覆盖 `engines.node` 声明的两端；不再测试包本身拒绝安装的 Node 22。
+- **`@deepseek-ai/cordis` peer 版本**：`4.2.0-alpha.2` → `4.2.0-alpha.3`，与开发依赖及 README 一致。
+- **覆盖率阈值**：`75/70/70/80` → `83/78/76/87`，仍低于当前读数（85.76/80.33/79.36/89.69），但真实的覆盖下滑会被 CI 挡住。
+
+### 🧹 清理
+
+- **`src` 启用更严格的 lint**：`no-shadow` 与 `preserve-caught-error` 只对 `src/**` 生效（`overrides`），并修完全部告警：`catalog/index.ts` 的内层 `signal` 重命名、重试错误补 `cause`；`RequestLogPage.tsx` 的 `percent`/`Row` 重命名、三个函数提到模块级、`map` 内的对象展开改为 `Object.assign`；`UsagePill.tsx` 的 `failure`/`label` 重命名；`pinning.ts` 的 `current` 重命名；`replay.ts` 的 `value` 重命名。
+- **补测三个 0% 文件**：`network/service.ts`、`request-log/service.ts`、`RequestLogPanelIcon.tsx`。
+
+### 🧪 验证
+
+- 全量 67 文件 / 606 用例、三套 typecheck、lint、build 全通过；覆盖率 statements 85.76%、branches 80.33%、functions 79.36%、lines 89.69%。
+
 ## [0.3.10] - 2026-12-07
 
 补齐 0.3.7 没覆盖到的一条路径：`prepareCall` 仍把 catalog 输出上限当作请求默认值，导致 `output == context` 的模型（如 `subq-savant-1.4-free`）把整个上下文窗口都算成完成预留，DSH compaction 没有消息预算。

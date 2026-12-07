@@ -233,6 +233,7 @@ describe('Console streaming on the wire', () => {
           refreshMinutes: 60,
           streamIdleTimeoutMs: 30_000,
           keepAliveTimeoutMs: 600_000,
+          connectTimeoutMs: 10_000,
           modelLimits: {},
           modelProtocols: {},
           pinnedAddresses: {},

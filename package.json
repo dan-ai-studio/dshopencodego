@@ -1,6 +1,6 @@
 {
   "name": "@dan-ai-studio/dshopencodego",
-  "version": "0.3.10",
+  "version": "0.3.11",
   "description": "OpenCode Go provider for DeepSeek Harness: live gateway catalog, per-conversation session header, usage",
   "type": "module",
   "license": "MIT",
@@ -72,7 +72,7 @@
     "prepack": "npm run build"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "4.2.0-alpha.2",
+    "@deepseek-ai/cordis": "4.2.0-alpha.3",
     "@deepseek-ai/dsh-api-remotes": ">=0.2.3-alpha.3 <0.3.0-0",
     "@deepseek-ai/dsh-attachment": ">=0.2.3-alpha.3 <0.3.0-0",
     "@deepseek-ai/dsh-brand": ">=0.2.3-alpha.3 <0.3.0-0",

@@ -38,13 +38,13 @@ export default defineConfig({
       ],
       reporter: ['text-summary', 'text', 'html'],
       // Floor, not a goal: the numbers sit a few points under the current
-      // reading (75/70/70/80 against ~79/74/74/83) so ordinary churn does not
-      // fail the build, while a real regression still does.
+      // reading (85.49/80.19/78.67/89.36) so ordinary churn does not fail the
+      // build, while a real regression still does.
       thresholds: {
-        statements: 75,
-        branches: 70,
-        functions: 70,
-        lines: 80,
+        statements: 83,
+        branches: 78,
+        functions: 76,
+        lines: 87,
       },
     },
   },
