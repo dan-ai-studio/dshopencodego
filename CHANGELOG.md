@@ -2,6 +2,30 @@
 
 本文件记录 `@dan-ai-studio/dshopencodego` 插件的所有重要变更。
 
+## [0.4.0] - 2026-12-12
+
+跟进 DSH `0.3.0-alpha.1`，把支持范围整条抬到 0.3.0 线，并纠正一处一直存在的 React 类型错配。
+
+### ✨ 新增
+
+- **支持 DSH `0.3.0-alpha.1`**：`engines.dsh` 与 20 个 `@deepseek-ai/dsh-*` peer 范围统一为 `>=0.3.0-alpha.1 <0.4.0-0`。上界仍按预发布语义写成 `-0` 形式，封住整条 `0.4.0` 线。`0.2.3` 线从此不在声明范围内——这是有意的收窄，不是遗漏。
+
+### 🔧 变更
+
+- **框架依赖跟宿主**：`@deepseek-ai/cordis` `4.2.0-alpha.3` → `4.2.0-alpha.4`、`@deepseek-ai/schemastery` `~3.20.0-alpha.3` → `~3.20.0-alpha.4`、`@deepseek-ai/cordis-plugin-loader` 与 `-include` `1.2.0-alpha.3` → `1.2.0-alpha.4`。这四个包的 npm `latest` 标签比宿主实际携带的版本更旧（cordis `latest` 是 4.1.0），版本只能以宿主 vendor 为准，不能按 `latest` 升。
+- **`@earendil-works/pi-ai` `1.8.0` → `^1.9.0`**：与宿主自己声明的范围一致，打包时解析为 `1.10.0`。1.9.0 与 1.10.0 的导出符号与 `api/*`、`providers/*`、`utils/*`、`models` 子路径对本插件用到的 23 个名字完全一致，无需改代码。
+- **`protocolSource` 可能显示为 `builtin`**：pi-ai 从 1.9 起把 opencode-go 的模型目录打包进 `dist/providers/data/opencode-go.json`，因此原先要靠在线拉 models.dev 才知道协议的模型（如 `subq-savant-1.4-free`）现在命中内置目录。协议本身仍来自 models.dev 的数据，只有传输路径从线上变成内置；`api` 结果不变。
+
+### 🐛 修复
+
+- **React 类型对齐宿主**：`react`/`react-dom` `^18.3.1` → `^19.3.1`，`@types/react` `~18.3.32` → `~19.3.2`，`@types/react-dom` `~18.3.0` → `~19.3.0`。此前 0.3.12 的说明写着「DSH client 的 peer 是 React 18」，实测 DSH `0.2.3-alpha.4` 与 `0.3.0-alpha.1` 的 `apps/web` 与全部 `packages/client/*` 都声明 `react ^19.3.1`；client 构建又把 react 标记为 external，等于**按 18 的类型编译、跑在 19 的运行时**。插件只用到 `useState`/`useEffect`/`useMemo`/`useRef`/`useCallback`/`useSyncExternalStore`，没有 React 19 移除的 `ReactDOM.render`/`hydrate`/`unmountComponentAtNode`/`propTypes`/`defaultProps`，所以升级只动类型不动代码。
+
+### 🧪 验证
+
+- 三套 typecheck（host / client / tests）在 `0.3.0-alpha.1` 类型 + React 19 类型下全部通过，源码零改动。
+- 全量 67 文件 / 606 用例通过；`npm run build` 产出 `lib/` 正常。
+- 顺带修掉 `README.md` 中文版与 `README.en.md` 关于打包 pi 版本的一处既有不一致（中文写 `1.8.0`、英文写 `1.5.0`），两处统一为实际打包的 `1.10.0`。
+
 ## [0.3.12] - 2026-12-07
 
 依赖新鲜度检查恢复可用，并按声明范围升级开发依赖。

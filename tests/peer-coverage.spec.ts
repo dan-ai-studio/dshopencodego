@@ -61,31 +61,30 @@ describe('peer coverage', () => {
     expect(unused).toEqual([])
   })
 
-  it('supports DSH 0.2.3-alpha.3 and later only', () => {
-    // Narrowing the range was deliberate: the gate admits whatever the range
-    // says, so a range that reaches back into `0.2.2` would let a runtime this
-    // plugin is not built against load it — `ImageRequestTarget` changed shape
-    // in 0.2.3 (`maxBytes` became `maxImageBytes` plus `imageTargetBytes`), and
-    // the older shape is not one this project can satisfy at run time.
+  it('supports DSH 0.3.0-alpha.1 and later only', () => {
+    // The lower bound is the runtime this build is compiled and verified
+    // against. Moving it forward was deliberate: the gate admits whatever the
+    // range says, so a range that reached back into the 0.2.3 line would let a
+    // runtime this build never ran against load it.
     const dshPeers = Object.entries(packageJson.peerDependencies)
       .filter(([name]) => name.startsWith('@deepseek-ai/dsh-'))
     expect(dshPeers.length).toBeGreaterThan(0)
     for (const [name, range] of dshPeers) {
       expect(range, name).not.toMatch(/0\.1\./)
-      expect(range, name).toContain('>=0.2.3-alpha.3')
+      expect(range, name).toContain('>=0.3.0-alpha.1')
     }
     expect(packageJson.engines.dsh).not.toMatch(/0\.1\./)
-    expect(packageJson.engines.dsh).toContain('>=0.2.3-alpha.3')
-    // The upper bound has to close the whole 0.3.0 line, prereleases included:
-    // DSH judges with `includePrerelease`, so a plain `<0.3.0` would admit
-    // `0.3.0-rc.1` — a major version this plugin has never been verified
-    // against. Only `<0.3.0-0` refuses every prerelease of 0.3.0.
-    expect(packageJson.engines.dsh).toContain('<0.3.0-0')
+    expect(packageJson.engines.dsh).toContain('>=0.3.0-alpha.1')
+    // The upper bound has to close the whole 0.4.0 line, prereleases included:
+    // DSH judges with `includePrerelease`, so a plain `<0.4.0` would admit
+    // `0.4.0-rc.1` — a major version this plugin has never been verified
+    // against. Only `<0.4.0-0` refuses every prerelease of 0.4.0.
+    expect(packageJson.engines.dsh).toContain('<0.4.0-0')
     for (const [name, range] of dshPeers) {
-      expect(range, name).toContain('<0.3.0-0')
+      expect(range, name).toContain('<0.4.0-0')
     }
-    // Only the runtime DSH 0.2.3-alpha.3 ships: the 4.1.x branches went with
+    // Only the runtime DSH 0.3.0-alpha.1 ships: the 4.1.x branches went with
     // the earlier support range.
-    expect(packageJson.peerDependencies['@deepseek-ai/cordis']).toBe('4.2.0-alpha.3')
+    expect(packageJson.peerDependencies['@deepseek-ai/cordis']).toBe('4.2.0-alpha.4')
   })
 })

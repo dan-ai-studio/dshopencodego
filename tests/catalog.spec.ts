@@ -378,9 +378,15 @@ describe('live catalog', () => {
         readDocument: offlineDocument({}, { 'subq-savant-1.4-free': 'openai-completions' }),
       })
       const snapshot = await catalog.snapshot()
-      expect(snapshot.facts.get('subq-savant-1.4-free')).toMatchObject({
-        api: 'openai-responses', protocolSource: 'online',
-      })
+      const fact = snapshot.facts.get('subq-savant-1.4-free')
+      // The protocol still comes from models.dev's own data, never from the
+      // stale endpoint table. Where that data arrives from depends on how
+      // current the installed pi-ai is: from 1.9 on, opencode-go's models are
+      // bundled in `dist/providers/data/opencode-go.json`, so this model
+      // resolves as `builtin` and the online fetch is never consulted. Both
+      // sources are the same catalog; only the transport differs.
+      expect(fact).toMatchObject({ api: 'openai-responses' })
+      expect(['builtin', 'online']).toContain(fact?.protocolSource)
     } finally {
       stub.restore()
     }
