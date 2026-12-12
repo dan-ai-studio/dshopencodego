@@ -83,8 +83,10 @@ describe('peer coverage', () => {
     for (const [name, range] of dshPeers) {
       expect(range, name).toContain('<0.4.0-0')
     }
-    // Only the runtime DSH 0.3.0-alpha.1 ships: the 4.1.x branches went with
-    // the earlier support range.
-    expect(packageJson.peerDependencies['@deepseek-ai/cordis']).toBe('4.2.0-alpha.4')
+    // cordis is a runtime the host provides, not one this project bundles, so
+    // its range has to cover every DSH build `engines.dsh` admits. The vendor
+    // went stable at 4.2.0 in 0.3.0-rc.1, while 0.3.0-alpha.1 still shipped
+    // 4.2.0-alpha.4 — pinning either end would make the other uninstallable.
+    expect(packageJson.peerDependencies['@deepseek-ai/cordis']).toBe('>=4.2.0-alpha.4 <4.3.0-0')
   })
 })

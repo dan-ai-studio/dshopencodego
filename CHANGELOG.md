@@ -2,6 +2,21 @@
 
 本文件记录 `@dan-ai-studio/dshopencodego` 插件的所有重要变更。
 
+## [0.4.1] - 2026-12-13
+
+跟进 DSH `0.3.0-rc.1`。宿主侧只需动一处声明，其余是版本跟齐与文档同步。
+
+### 🔧 变更
+
+- **vendor 转正**：`@deepseek-ai/cordis` `4.2.0-alpha.4` → `>=4.2.0-alpha.4 <4.3.0-0`、`@deepseek-ai/schemastery` `~3.20.0-alpha.4` → `~3.20.0`、`cordis-plugin-loader` 与 `-include` `1.2.0-alpha.4` → `1.2.0`。DSH `0.3.0-rc.1` 的 `release(vendor)` 把这批依赖从预发布转正，宿主实际携带 `cordis 4.2.0`；原先精确钉的 `4.2.0-alpha.4` 会让 `0.3.0-rc.1` 上的 peer 解析失败。改成范围后，`0.3.0-alpha.1`（`4.2.0-alpha.4`）与 `0.3.0-rc.1`（`4.2.0`）两端都能装。
+- **开发依赖与验证基线**：全部 `@deepseek-ai/*` `0.3.0-alpha.1` → `0.3.0-rc.1`。`engines.dsh` 下界**保持不变**（`>=0.3.0-alpha.1`）——`0.3.0-alpha.1` 到 `rc.1` 之间插件源码无需改动，没有理由把 `0.4.1` 从 alpha.1 用户手里拿走。
+
+### 🧪 验证
+
+- `0.3.0-rc.1` 的破坏性变更只有一条：`remove @deepseek-ai/dsh-client-ui-rewind`。本插件不引用 rewind（源码 grep 零命中），其余提交集中在 CUA 动画、app-cast、插件列表排序与测试。
+- 插件用到的 24 个宿主包在 `rc.1` 全部存在、路径未动、`package.json` 的 `exports` 键逐个比对一致；`sidebar.panellist`、`conversation.view`、`settings.section`、`conversation.input.right` 四个注入点的引用数与 `0.3.0-alpha.1` 完全相同。
+- 三套 typecheck 在 `rc.1` 类型 + React 19 类型下**源码零改动**全部通过；全量 67 文件 / 606 用例通过；`npm run build` 正常。
+
 ## [0.4.0] - 2026-12-12
 
 跟进 DSH `0.3.0-alpha.1`，把支持范围整条抬到 0.3.0 线，并纠正一处一直存在的 React 类型错配。
