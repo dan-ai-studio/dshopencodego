@@ -20,7 +20,7 @@ This plugin serves the `opencode-go` route with its own adapter and adds the usa
 
 ## Install
 
-Prerequisites: a DSH `0.2.3` release (`0.2.3-alpha.3` or later; see "Compatibility"); Node `^24.22.3 || >=26.13.1`; `dsh` and `pnpm` on PATH.
+Prerequisites: a DSH `0.3.0` release (`0.3.0-alpha.1` or later, `0.3.0-rc.1` included; see "Compatibility"); Node `^24.22.3 || >=26.13.1`; `dsh` and `pnpm` on PATH.
 
 > **One owner per route**: a profile can have exactly one adapter for `opencode-go`. Remove the previous plugin (`dsh plugin --profile <p> remove @dan-ai-studio/dsh-opencode-go`) or clear any `opencode-go` provider in `llm-pi-ai` first. Otherwise the plugin logs an explicit ownership diagnostic and does not register the route — everything else keeps working.
 
@@ -74,12 +74,12 @@ The DSH Desktop app is an Electron shell around the complete dsh Web application
 Installation **must** go through the in-app UI — do not use the `dsh plugin` commands above:
 
 1. Open the Desktop app → **Settings → Plugins**;
-2. Enter `@dan-ai-studio/dshopencodego` as the install spec (or pin a version, e.g. `@dan-ai-studio/dshopencodego@0.1.11`), and confirm;
+2. Enter `@dan-ai-studio/dshopencodego` as the install spec (or pin a version, e.g. `@dan-ai-studio/dshopencodego@0.4.1`), and confirm;
 3. **Restart the app** when prompted, then enter the API key on the settings page (reference name `OPENCODE_GO_API_KEY`).
 
 Why: Electron owns the Desktop profile, and **the CLI cannot boot or mutate it** (Desktop README: *The CLI cannot boot or mutate this profile.*). Plugin management runs through the app's authenticated HTTP APIs and Desktop's bundled pnpm, so no `pnpm` on `PATH` is required. Upgrades and removals happen on the Plugins page too.
 
-The version constraint matches the CLI: the DSH bundled with the Desktop app must stay inside the declared and verified band (`>=0.2.3-alpha.3 <0.3.0`, see "Compatibility"). If the plugin ever breaks startup, the Desktop's native recovery dialog can **disable third-party plugins, back up `cordis.patch.yml`, and restart** in one action — it will not lock the app out.
+The version constraint matches the CLI: the DSH bundled with the Desktop app must stay inside the declared and verified band (`>=0.3.0-alpha.1 <0.4.0-0`, see "Compatibility"). If the plugin ever breaks startup, the Desktop's native recovery dialog can **disable third-party plugins, back up `cordis.patch.yml`, and restart** in one action — it will not lock the app out.
 
 The settings page also carries a **Desktop app** row: **Check download address** reads the official feed at `https://download.deepseek.com/dsh-desk/feeds/win-x64/nightly.yml` and shows the newest installer's version, publication date, size, staged-rollout share, SHA-512, and address — the address can be copied or opened in a browser. This **only reads the feed and shows the address**: the plugin never downloads, verifies, or installs anything. The Host caches the reading for six hours, and an unreachable feed says so instead of pretending nothing was published.
 
@@ -231,7 +231,7 @@ The "OpenCode Go" section shows the live gateway catalog (the count follows the 
 
 ## Compatibility
 
-**Supported**: DSH `0.2.3` releases (`0.2.3-alpha.3` and later). `engines.dsh` and every `@deepseek-ai/dsh-*` peer dependency declare `>=0.2.3-alpha.3 <0.3.0-0`; anything earlier is unsupported.
+**Supported**: DSH `0.3.0` releases (`0.3.0-alpha.1` and later, `0.3.0-rc.1` included). `engines.dsh` and every `@deepseek-ai/dsh-*` peer dependency declare `>=0.3.0-alpha.1 <0.4.0-0`; the `0.2.3` line and anything earlier is unsupported. The dev-dependency and verification baseline is `0.3.0-rc.1`.
 
 **The mechanism (not a hard pin)**: before mounting a plugin, DSH reads its `package.json` declarations and semver-checks the **running DSH version** against them (prereleases participate, i.e. `includePrerelease`). There are two levels, first match wins:
 

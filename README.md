@@ -20,7 +20,7 @@
 
 ## 安装
 
-前提：DSH `0.2.3` 系列（`0.2.3-alpha.3` 及之后，见「兼容性」）；Node `^24.22.3 || >=26.13.1`；`dsh` 与 `pnpm` 可用。
+前提：DSH `0.3.0` 系列（`0.3.0-alpha.1` 及之后，含 `0.3.0-rc.1`；见「兼容性」）；Node `^24.22.3 || >=26.13.1`；`dsh` 与 `pnpm` 可用。
 
 > **路由互斥**：同一个 profile 里 `opencode-go` 只能由一个适配器提供。装本插件前请先卸载旧插件（`dsh plugin --profile <p> remove @dan-ai-studio/dsh-opencode-go`），或清空 `llm-pi-ai` 配置里名为 `opencode-go` 的 provider。否则插件会记录一条明确的占用诊断，路由不会注册（其余功能照常）。
 
@@ -74,12 +74,12 @@ DSH 桌面端是 Electron 壳 + 完整的 dsh Web 应用，本插件对它同样
 安装**必须**走应用内界面，不要使用上面的 `dsh plugin` 命令：
 
 1. 打开桌面端 → **设置 → Plugins（插件）** 页；
-2. 安装规格填 `@dan-ai-studio/dshopencodego`（或指定版本，如 `@dan-ai-studio/dshopencodego@0.1.11`），确认安装；
+2. 安装规格填 `@dan-ai-studio/dshopencodego`（或指定版本，如 `@dan-ai-studio/dshopencodego@0.4.1`），确认安装；
 3. 按提示**重启应用**，再到设置页填 API Key（引用名 `OPENCODE_GO_API_KEY`）。
 
 原因：桌面端 profile 由 Electron 自己拥有，**CLI 不能启动也不能修改它**（桌面端 README 原文：*The CLI cannot boot or mutate this profile.*）。插件管理由应用内插件页经认证 HTTP API 完成，使用应用自带的 pnpm，不依赖 PATH 里的 `pnpm`；升级与卸载同样在 Plugins 页操作。
 
-版本约束与 CLI 一致：桌面端内置的 DSH 要落在已声明并验证过的版本带内（`>=0.2.3-alpha.3 <0.3.0`，见「兼容性」）。若插件导致启动失败，桌面端的原生恢复对话框可以一键**禁用第三方插件、备份 `cordis.patch.yml` 后重启**，不会把应用锁死。
+版本约束与 CLI 一致：桌面端内置的 DSH 要落在已声明并验证过的版本带内（`>=0.3.0-alpha.1 <0.4.0-0`，见「兼容性」）。若插件导致启动失败，桌面端的原生恢复对话框可以一键**禁用第三方插件、备份 `cordis.patch.yml` 后重启**，不会把应用锁死。
 
 设置页里另有一栏**「桌面版」**：点「检查下载地址」会读取官方发布源 `https://download.deepseek.com/dsh-desk/feeds/win-x64/nightly.yml`，显示当前最新安装包的版本、发布时间、大小、灰度比例、SHA-512 与下载地址，地址可一键复制或用浏览器打开。这里**只读发布源、只显示地址**——插件不会下载、校验或安装任何东西。结果在 Host 侧缓存 6 小时，发布源没响应时会明确说「下载站没有响应」，而不是假装「没有新版本」。
 
@@ -229,7 +229,7 @@ API Key 通过 Harness 凭证库提供（引用名 `OPENCODE_GO_API_KEY`），�
 
 ## 兼容性
 
-**支持**：DSH `0.2.3` 系列（`0.2.3-alpha.3` 及之后）。插件在 `engines.dsh` 与每个 `@deepseek-ai/dsh-*` 的 `peerDependencies` 上声明 `>=0.2.3-alpha.3 <0.3.0-0`；更早的版本一律不支持。
+**支持**：DSH `0.3.0` 系列（`0.3.0-alpha.1` 及之后，含 `0.3.0-rc.1`）。插件在 `engines.dsh` 与每个 `@deepseek-ai/dsh-*` 的 `peerDependencies` 上声明 `>=0.3.0-alpha.1 <0.4.0-0`；`0.2.3` 线及更早的版本一律不支持。开发依赖与验证基线是 `0.3.0-rc.1`。
 
 **机制（不是写死）**：DSH 在挂载插件前会读取插件 `package.json` 的声明，对**运行时的 DSH 版本**做 semver 判定（含预发布，即 `includePrerelease`）。判定分两级，先命中先赢：
 
