@@ -20,7 +20,7 @@ This plugin serves the `opencode-go` route with its own adapter and adds the usa
 
 ## Install
 
-Prerequisites: a DSH `0.3.0` release (`0.3.0-alpha.1` or later, `0.3.0-rc.1` included; see "Compatibility"); Node `^24.22.3 || >=26.13.1`; `dsh` and `pnpm` on PATH.
+Prerequisites: a DSH `0.3.0` release (`0.3.0-alpha.1` or later, `0.3.0-rc.1` and `0.3.0-rc.2` included; see "Compatibility"); Node `^24.22.3 || >=26.13.1`; `dsh` and `pnpm` on PATH.
 
 > **One owner per route**: a profile can have exactly one adapter for `opencode-go`. Remove the previous plugin (`dsh plugin --profile <p> remove @dan-ai-studio/dsh-opencode-go`) or clear any `opencode-go` provider in `llm-pi-ai` first. Otherwise the plugin logs an explicit ownership diagnostic and does not register the route — everything else keeps working.
 
@@ -233,7 +233,7 @@ The "OpenCode Go" section shows the live gateway catalog (the count follows the 
 
 ## Compatibility
 
-**Supported**: DSH `0.3.0` releases (`0.3.0-alpha.1` and later, `0.3.0-rc.1` included). `engines.dsh` and every `@deepseek-ai/dsh-*` peer dependency declare `>=0.3.0-alpha.1 <0.4.0-0`; the `0.2.3` line and anything earlier is unsupported. The dev-dependency and verification baseline is `0.3.0-rc.1`.
+**Supported**: DSH `0.3.0` releases (`0.3.0-alpha.1` and later, `0.3.0-rc.1` and `0.3.0-rc.2` included). `engines.dsh` and every `@deepseek-ai/dsh-*` peer dependency declare `>=0.3.0-alpha.1 <0.4.0-0`; the `0.2.3` line and anything earlier is unsupported. The dev-dependency and verification baseline is `0.3.0-rc.1`.
 
 **The mechanism (not a hard pin)**: before mounting a plugin, DSH reads its `package.json` declarations and semver-checks the **running DSH version** against them (prereleases participate, i.e. `includePrerelease`). There are two levels, first match wins:
 

@@ -20,7 +20,7 @@
 
 ## 安装
 
-前提：DSH `0.3.0` 系列（`0.3.0-alpha.1` 及之后，含 `0.3.0-rc.1`；见「兼容性」）；Node `^24.22.3 || >=26.13.1`；`dsh` 与 `pnpm` 可用。
+前提：DSH `0.3.0` 系列（`0.3.0-alpha.1` 及之后，含 `0.3.0-rc.1`、`0.3.0-rc.2`；见「兼容性」）；Node `^24.22.3 || >=26.13.1`；`dsh` 与 `pnpm` 可用。
 
 > **路由互斥**：同一个 profile 里 `opencode-go` 只能由一个适配器提供。装本插件前请先卸载旧插件（`dsh plugin --profile <p> remove @dan-ai-studio/dsh-opencode-go`），或清空 `llm-pi-ai` 配置里名为 `opencode-go` 的 provider。否则插件会记录一条明确的占用诊断，路由不会注册（其余功能照常）。
 
@@ -231,7 +231,7 @@ API Key 通过 Harness 凭证库提供（引用名 `OPENCODE_GO_API_KEY`），�
 
 ## 兼容性
 
-**支持**：DSH `0.3.0` 系列（`0.3.0-alpha.1` 及之后，含 `0.3.0-rc.1`）。插件在 `engines.dsh` 与每个 `@deepseek-ai/dsh-*` 的 `peerDependencies` 上声明 `>=0.3.0-alpha.1 <0.4.0-0`；`0.2.3` 线及更早的版本一律不支持。开发依赖与验证基线是 `0.3.0-rc.1`。
+**支持**：DSH `0.3.0` 系列（`0.3.0-alpha.1` 及之后，含 `0.3.0-rc.1`、`0.3.0-rc.2`）。插件在 `engines.dsh` 与每个 `@deepseek-ai/dsh-*` 的 `peerDependencies` 上声明 `>=0.3.0-alpha.1 <0.4.0-0`；`0.2.3` 线及更早的版本一律不支持。开发依赖与验证基线是 `0.3.0-rc.1`。
 
 **机制（不是写死）**：DSH 在挂载插件前会读取插件 `package.json` 的声明，对**运行时的 DSH 版本**做 semver 判定（含预发布，即 `includePrerelease`）。判定分两级，先命中先赢：
 
