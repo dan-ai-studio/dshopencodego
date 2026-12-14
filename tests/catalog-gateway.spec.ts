@@ -32,6 +32,23 @@ describe('readModelIds', () => {
     expect(() => readModelIds({ object: 'list' })).toThrow(/no "data" array/)
     expect(() => readModelIds(null)).toThrow(/no "data" array/)
   })
+
+  it('keeps only the rows a chat turn can call', () => {
+    // The live listing carries `embedding` and `decision` rows beside the chat
+    // models. Their `recommended_api` is `embeddings` / `systemone`, which this
+    // plugin cannot drive, and no protocol source describes them — so without
+    // this filter `inferFamily` would guess them a chat protocol and the picker
+    // would offer a model whose every request fails.
+    expect(readModelIds({
+      object: 'list',
+      data: [
+        { id: 'glm-5.4', type: 'chat' },
+        { id: 'text-embedding-3-small', type: 'embedding' },
+        { id: 'jev-1.14', type: 'decision' },
+        { id: 'legacy-model' },
+      ],
+    })).toEqual(['glm-5.4', 'legacy-model'])
+  })
 })
 
 describe('readGatewayProtocols', () => {

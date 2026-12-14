@@ -3,7 +3,7 @@
   "facts": {
     "deepseek-v4.1-flash": {
       "id": "deepseek-v4.1-flash",
-      "name": "DeepSeek V4.1 Flash 1017",
+      "name": "DeepSeek V4.1 Flash 1214",
       "api": "openai-completions",
       "protocolSource": "builtin",
       "contextWindow": 1000000,
@@ -42,7 +42,7 @@
         "cacheWrite": 0
       },
       "deprecated": false,
-      "releaseDate": "2026-10-17"
+      "releaseDate": "2026-12-14"
     },
     "deepseek-v4-pro": {
       "id": "deepseek-v4-pro",
@@ -84,46 +84,6 @@
       },
       "deprecated": false,
       "releaseDate": "2026-04-24"
-    },
-    "glm-5.2": {
-      "id": "glm-5.2",
-      "name": "GLM-5.2",
-      "api": "openai-completions",
-      "protocolSource": "builtin",
-      "contextWindow": 1000000,
-      "maxTokens": 131072,
-      "assumedLimits": false,
-      "input": [
-        "text"
-      ],
-      "inputModalities": [
-        "text"
-      ],
-      "reasoning": true,
-      "thinkingLevelMap": {
-        "off": null,
-        "minimal": null,
-        "low": null,
-        "medium": null,
-        "high": "high",
-        "xhigh": null,
-        "max": "max"
-      },
-      "compat": {
-        "supportsStore": false,
-        "supportsDeveloperRole": false,
-        "maxTokensField": "max_tokens",
-        "requiresReasoningContentOnAssistantMessages": true,
-        "supportsStrictMode": true
-      },
-      "cost": {
-        "input": 1.4,
-        "output": 4.4,
-        "cacheRead": 0.26,
-        "cacheWrite": 0
-      },
-      "deprecated": false,
-      "releaseDate": "2026-06-13"
     },
     "glm-5.3": {
       "id": "glm-5.3",
@@ -179,8 +139,7 @@
       ],
       "inputModalities": [
         "text",
-        "image",
-        "pdf"
+        "image"
       ],
       "reasoning": true,
       "thinkingLevelMap": {
@@ -469,7 +428,8 @@
       },
       "compat": {
         "forceAdaptiveThinking": true,
-        "supportsTemperature": false
+        "supportsTemperature": false,
+        "supportsMidConvoEffort": true
       },
       "cost": {
         "input": 0.1,
@@ -488,128 +448,6 @@
       },
       "deprecated": false,
       "releaseDate": "2026-10-07"
-    },
-    "hy3": {
-      "id": "hy3",
-      "name": "Hy3",
-      "api": "openai-completions",
-      "protocolSource": "builtin",
-      "contextWindow": 256000,
-      "maxInputTokens": 192000,
-      "maxTokens": 128000,
-      "assumedLimits": false,
-      "input": [
-        "text"
-      ],
-      "inputModalities": [
-        "text"
-      ],
-      "reasoning": true,
-      "thinkingLevelMap": {
-        "off": "none",
-        "minimal": null,
-        "low": "low",
-        "medium": null,
-        "high": "high",
-        "xhigh": null,
-        "max": null
-      },
-      "compat": {
-        "supportsStore": false,
-        "supportsDeveloperRole": false,
-        "maxTokensField": "max_tokens",
-        "supportsStrictMode": true
-      },
-      "cost": {
-        "input": 0.14,
-        "output": 0.58,
-        "cacheRead": 0.035,
-        "cacheWrite": 0
-      },
-      "deprecated": false,
-      "releaseDate": "2026-07-06"
-    },
-    "hy4-preview": {
-      "id": "hy4-preview",
-      "name": "Hy4 preview",
-      "api": "openai-completions",
-      "protocolSource": "builtin",
-      "contextWindow": 1024000,
-      "maxTokens": 64000,
-      "assumedLimits": false,
-      "input": [
-        "text"
-      ],
-      "inputModalities": [
-        "text"
-      ],
-      "reasoning": true,
-      "thinkingLevelMap": {
-        "off": "none",
-        "minimal": null,
-        "low": null,
-        "medium": null,
-        "high": "high",
-        "xhigh": null,
-        "max": null
-      },
-      "compat": {
-        "supportsStore": false,
-        "supportsDeveloperRole": false,
-        "maxTokensField": "max_tokens",
-        "supportsStrictMode": true
-      },
-      "cost": {
-        "input": 0.834,
-        "output": 2.501,
-        "cacheRead": 0.042,
-        "cacheWrite": 0
-      },
-      "deprecated": false,
-      "releaseDate": "2026-08-28"
-    },
-    "kimi-k2.7-code": {
-      "id": "kimi-k2.7-code",
-      "name": "Kimi K2.7 Code",
-      "api": "openai-completions",
-      "protocolSource": "builtin",
-      "contextWindow": 262144,
-      "maxTokens": 262144,
-      "assumedLimits": false,
-      "input": [
-        "text",
-        "image"
-      ],
-      "inputModalities": [
-        "text",
-        "image",
-        "video"
-      ],
-      "reasoning": true,
-      "thinkingLevelMap": {
-        "off": null,
-        "minimal": null,
-        "low": null,
-        "medium": null,
-        "high": null,
-        "xhigh": null,
-        "max": null
-      },
-      "compat": {
-        "supportsStore": false,
-        "supportsDeveloperRole": false,
-        "maxTokensField": "max_tokens",
-        "requiresReasoningContentOnAssistantMessages": true,
-        "supportsStrictMode": true
-      },
-      "cost": {
-        "input": 0.95,
-        "output": 4,
-        "cacheRead": 0.19,
-        "cacheWrite": 0
-      },
-      "deprecated": false,
-      "releaseDate": "2026-06-12"
     },
     "kimi-k3": {
       "id": "kimi-k3",
@@ -796,7 +634,7 @@
       "api": "openai-completions",
       "protocolSource": "builtin",
       "contextWindow": 1000000,
-      "maxTokens": 512000,
+      "maxTokens": 524288,
       "assumedLimits": false,
       "input": [
         "text",
@@ -832,130 +670,6 @@
       },
       "deprecated": false,
       "releaseDate": "2026-10-19"
-    },
-    "longcat-2.0": {
-      "id": "longcat-2.0",
-      "name": "LongCat-2.0",
-      "api": "openai-completions",
-      "protocolSource": "builtin",
-      "contextWindow": 1000000,
-      "maxTokens": 131072,
-      "assumedLimits": false,
-      "input": [
-        "text"
-      ],
-      "inputModalities": [
-        "text"
-      ],
-      "reasoning": true,
-      "thinkingLevelMap": {
-        "off": null,
-        "minimal": null,
-        "low": null,
-        "medium": null,
-        "high": null,
-        "xhigh": null,
-        "max": null
-      },
-      "compat": {
-        "supportsStore": false,
-        "supportsDeveloperRole": false,
-        "maxTokensField": "max_tokens",
-        "requiresReasoningContentOnAssistantMessages": true,
-        "supportsStrictMode": true
-      },
-      "cost": {
-        "input": 0.3,
-        "output": 1.2,
-        "cacheRead": 0.006,
-        "cacheWrite": 0
-      },
-      "deprecated": false,
-      "releaseDate": "2026-06-30"
-    },
-    "step-5-preview": {
-      "id": "step-5-preview",
-      "name": "Step 5 Preview",
-      "api": "openai-completions",
-      "protocolSource": "builtin",
-      "contextWindow": 1000000,
-      "maxInputTokens": 1000000,
-      "maxTokens": 65536,
-      "assumedLimits": false,
-      "input": [
-        "text",
-        "image"
-      ],
-      "inputModalities": [
-        "text",
-        "image",
-        "video"
-      ],
-      "reasoning": true,
-      "thinkingLevelMap": {
-        "off": null,
-        "minimal": null,
-        "low": "low",
-        "medium": "medium",
-        "high": "high",
-        "xhigh": null,
-        "max": null
-      },
-      "compat": {
-        "supportsStore": false,
-        "supportsDeveloperRole": false,
-        "maxTokensField": "max_tokens",
-        "requiresReasoningContentOnAssistantMessages": true,
-        "supportsStrictMode": true
-      },
-      "cost": {
-        "input": 1,
-        "output": 2.7,
-        "cacheRead": 0.1,
-        "cacheWrite": 0
-      },
-      "deprecated": false,
-      "releaseDate": "2026-09-16"
-    },
-    "beam-free": {
-      "id": "beam-free",
-      "name": "Beam Free",
-      "api": "openai-completions",
-      "protocolSource": "builtin",
-      "contextWindow": 1048576,
-      "maxTokens": 131072,
-      "assumedLimits": false,
-      "input": [
-        "text"
-      ],
-      "inputModalities": [
-        "text"
-      ],
-      "reasoning": true,
-      "thinkingLevelMap": {
-        "off": null,
-        "minimal": null,
-        "low": "low",
-        "medium": "medium",
-        "high": "high",
-        "xhigh": "xhigh",
-        "max": "max"
-      },
-      "compat": {
-        "supportsStore": false,
-        "supportsDeveloperRole": false,
-        "maxTokensField": "max_tokens",
-        "requiresReasoningContentOnAssistantMessages": true,
-        "supportsStrictMode": true
-      },
-      "cost": {
-        "input": 0,
-        "output": 0,
-        "cacheRead": 0,
-        "cacheWrite": 0
-      },
-      "deprecated": false,
-      "releaseDate": "2026-10-05"
     },
     "qwen3.8-max": {
       "id": "qwen3.8-max",
@@ -1198,9 +912,9 @@
         "maxTokensField": "max_tokens"
       },
       "cost": {
-        "input": 2,
-        "output": 10,
-        "cacheRead": 0.1,
+        "input": 4,
+        "output": 20,
+        "cacheRead": 0.2,
         "cacheWrite": 0
       },
       "deprecated": false,
@@ -1210,91 +924,7 @@
       "id": "hy4",
       "name": "Hy4",
       "api": "openai-completions",
-      "protocolSource": "online",
-      "contextWindow": 1048576,
-      "maxInputTokens": 983010,
-      "maxTokens": 65536,
-      "assumedLimits": false,
-      "input": [
-        "text",
-        "image"
-      ],
-      "inputModalities": [
-        "text",
-        "image"
-      ],
-      "reasoning": true,
-      "thinkingLevelMap": {
-        "off": "none",
-        "minimal": null,
-        "low": null,
-        "medium": null,
-        "high": "high",
-        "xhigh": null,
-        "max": null
-      },
-      "compat": {
-        "supportsStore": false,
-        "supportsDeveloperRole": false,
-        "maxTokensField": "max_tokens",
-        "supportsStrictMode": true
-      },
-      "cost": {
-        "input": 0.834,
-        "output": 2.501,
-        "cacheRead": 0.042,
-        "cacheWrite": 0
-      },
-      "deprecated": false,
-      "releaseDate": "2026-11-04"
-    },
-    "longcat-2.5-free": {
-      "id": "longcat-2.5-free",
-      "name": "LongCat 2.5 Free",
-      "api": "openai-completions",
-      "protocolSource": "document",
-      "contextWindow": 1000000,
-      "maxTokens": 262144,
-      "assumedLimits": false,
-      "input": [
-        "text",
-        "image"
-      ],
-      "inputModalities": [
-        "text",
-        "image"
-      ],
-      "reasoning": true,
-      "thinkingLevelMap": {
-        "off": null,
-        "minimal": null,
-        "low": null,
-        "medium": null,
-        "high": null,
-        "xhigh": null,
-        "max": null
-      },
-      "compat": {
-        "supportsStore": false,
-        "supportsDeveloperRole": false,
-        "maxTokensField": "max_tokens",
-        "requiresReasoningContentOnAssistantMessages": true,
-        "supportsStrictMode": true
-      },
-      "cost": {
-        "input": 0,
-        "output": 0,
-        "cacheRead": 0,
-        "cacheWrite": 0
-      },
-      "deprecated": false,
-      "releaseDate": "2026-11-02"
-    },
-    "hy4-flash-free": {
-      "id": "hy4-flash-free",
-      "name": "Hy4 flash Free",
-      "api": "openai-completions",
-      "protocolSource": "document",
+      "protocolSource": "builtin",
       "contextWindow": 1048576,
       "maxInputTokens": 983040,
       "maxTokens": 65536,
@@ -1321,22 +951,23 @@
         "supportsStore": false,
         "supportsDeveloperRole": false,
         "maxTokensField": "max_tokens",
+        "requiresReasoningContentOnAssistantMessages": true,
         "supportsStrictMode": true
       },
       "cost": {
-        "input": 0,
-        "output": 0,
-        "cacheRead": 0,
+        "input": 0.834,
+        "output": 2.501,
+        "cacheRead": 0.042,
         "cacheWrite": 0
       },
       "deprecated": false,
-      "releaseDate": "2026-11-16"
+      "releaseDate": "2026-11-04"
     },
     "qwen4-max": {
       "id": "qwen4-max",
       "name": "Qwen4 Max",
       "api": "anthropic-messages",
-      "protocolSource": "online",
+      "protocolSource": "builtin",
       "contextWindow": 1000000,
       "maxTokens": 262144,
       "assumedLimits": false,
@@ -1368,9 +999,339 @@
       },
       "deprecated": false,
       "releaseDate": "2026-11-16"
+    },
+    "longcat-2.5": {
+      "id": "longcat-2.5",
+      "name": "LongCat-2.5",
+      "api": "openai-completions",
+      "protocolSource": "builtin",
+      "contextWindow": 1000000,
+      "maxTokens": 262144,
+      "assumedLimits": false,
+      "input": [
+        "text",
+        "image"
+      ],
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "reasoning": true,
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": null,
+        "xhigh": null,
+        "max": null
+      },
+      "compat": {
+        "supportsStore": false,
+        "supportsDeveloperRole": false,
+        "maxTokensField": "max_tokens",
+        "requiresReasoningContentOnAssistantMessages": true,
+        "supportsStrictMode": true
+      },
+      "cost": {
+        "input": 0.3,
+        "output": 1.2,
+        "cacheRead": 0.006,
+        "cacheWrite": 0
+      },
+      "deprecated": false,
+      "releaseDate": "2026-11-02"
+    },
+    "step-5": {
+      "id": "step-5",
+      "name": "Step 5",
+      "api": "openai-completions",
+      "protocolSource": "builtin",
+      "contextWindow": 1000000,
+      "maxInputTokens": 1000000,
+      "maxTokens": 65536,
+      "assumedLimits": false,
+      "input": [
+        "text",
+        "image"
+      ],
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "reasoning": true,
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "compat": {
+        "supportsStore": false,
+        "supportsDeveloperRole": false,
+        "maxTokensField": "max_tokens",
+        "requiresReasoningContentOnAssistantMessages": true,
+        "supportsStrictMode": true
+      },
+      "cost": {
+        "input": 1,
+        "output": 2.7,
+        "cacheRead": 0.1,
+        "cacheWrite": 0
+      },
+      "deprecated": false,
+      "releaseDate": "2026-12-01"
+    },
+    "hy4-flash": {
+      "id": "hy4-flash",
+      "name": "Hy4 flash",
+      "api": "openai-completions",
+      "protocolSource": "builtin",
+      "contextWindow": 1048576,
+      "maxInputTokens": 983040,
+      "maxTokens": 65536,
+      "assumedLimits": false,
+      "input": [
+        "text",
+        "image"
+      ],
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "reasoning": true,
+      "thinkingLevelMap": {
+        "off": "none",
+        "minimal": null,
+        "low": null,
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": null
+      },
+      "compat": {
+        "supportsStore": false,
+        "supportsDeveloperRole": false,
+        "maxTokensField": "max_tokens",
+        "requiresReasoningContentOnAssistantMessages": true,
+        "supportsStrictMode": true
+      },
+      "cost": {
+        "input": 0.07,
+        "output": 0.281,
+        "cacheRead": 0.003,
+        "cacheWrite": 0
+      },
+      "deprecated": false,
+      "releaseDate": "2026-11-30"
+    },
+    "beam-contributor": {
+      "id": "beam-contributor",
+      "name": "Beam Contributor",
+      "api": "openai-completions",
+      "protocolSource": "builtin",
+      "contextWindow": 1048576,
+      "maxTokens": 131072,
+      "assumedLimits": false,
+      "input": [
+        "text"
+      ],
+      "inputModalities": [
+        "text"
+      ],
+      "reasoning": true,
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "compat": {
+        "supportsStore": false,
+        "supportsDeveloperRole": false,
+        "maxTokensField": "max_tokens",
+        "requiresReasoningContentOnAssistantMessages": true,
+        "supportsStrictMode": true
+      },
+      "cost": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "deprecated": false,
+      "releaseDate": "2026-12-01"
+    },
+    "glm-5.4": {
+      "id": "glm-5.4",
+      "name": "GLM-5.4",
+      "api": "openai-completions",
+      "protocolSource": "builtin",
+      "contextWindow": 1000000,
+      "maxTokens": 131072,
+      "assumedLimits": false,
+      "input": [
+        "text",
+        "image"
+      ],
+      "inputModalities": [
+        "text",
+        "image",
+        "pdf"
+      ],
+      "reasoning": true,
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "compat": {
+        "supportsStore": false,
+        "supportsDeveloperRole": false,
+        "maxTokensField": "max_tokens",
+        "requiresReasoningContentOnAssistantMessages": true,
+        "supportsStrictMode": true
+      },
+      "cost": {
+        "input": 1.4,
+        "output": 4.4,
+        "cacheRead": 0.26,
+        "cacheWrite": 0
+      },
+      "deprecated": false,
+      "releaseDate": "2026-12-03"
+    },
+    "minimax-m4": {
+      "id": "minimax-m4",
+      "name": "MiniMax M4",
+      "api": "anthropic-messages",
+      "protocolSource": "builtin",
+      "contextWindow": 1000000,
+      "maxTokens": 262144,
+      "assumedLimits": false,
+      "input": [
+        "text",
+        "image"
+      ],
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "reasoning": true,
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "compat": {},
+      "cost": {
+        "input": 0.8,
+        "output": 3.1,
+        "cacheRead": 0.05,
+        "cacheWrite": 0
+      },
+      "deprecated": false,
+      "releaseDate": "2026-12-03"
+    },
+    "subq-savant-1.4-free": {
+      "id": "subq-savant-1.4-free",
+      "name": "SubQ Savant 1.4 Free",
+      "api": "openai-responses",
+      "protocolSource": "builtin",
+      "contextWindow": 4194304,
+      "maxTokens": 4194304,
+      "assumedLimits": false,
+      "input": [
+        "text",
+        "image"
+      ],
+      "inputModalities": [
+        "text",
+        "image",
+        "pdf"
+      ],
+      "reasoning": true,
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "compat": {
+        "sessionAffinityFormat": "openai-nosession"
+      },
+      "cost": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "deprecated": false,
+      "releaseDate": "2026-12-06"
+    },
+    "muse-ember-1.1-free": {
+      "id": "muse-ember-1.1-free",
+      "name": "Muse Ember 1.1 Free",
+      "api": "openai-responses",
+      "protocolSource": "builtin",
+      "contextWindow": 1048576,
+      "maxTokens": 270000,
+      "assumedLimits": false,
+      "input": [
+        "text",
+        "image"
+      ],
+      "inputModalities": [
+        "text",
+        "image",
+        "video",
+        "pdf"
+      ],
+      "reasoning": true,
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": "minimal",
+        "low": "low",
+        "medium": "medium",
+        "high": "high",
+        "xhigh": "xhigh",
+        "max": "max"
+      },
+      "compat": {
+        "sessionAffinityFormat": "openai-nosession"
+      },
+      "cost": {
+        "input": 0,
+        "output": 0,
+        "cacheRead": 0,
+        "cacheWrite": 0
+      },
+      "deprecated": false,
+      "releaseDate": "2026-12-09"
     }
   },
   "protocols": {
+    "gpt-6.3-astra": "openai-responses",
+    "gpt-6.2-astra": "openai-responses",
+    "gpt-6.2-sol": "openai-responses",
     "gpt-6-astra": "openai-responses",
     "gpt-6-sol": "openai-responses",
     "gpt-6.1-sol": "openai-responses",
@@ -1407,7 +1368,6 @@
     "claude-sonnet-5-5": "anthropic-messages",
     "claude-sonnet-5": "anthropic-messages",
     "claude-sonnet-4-6": "anthropic-messages",
-    "claude-sonnet-4-5": "anthropic-messages",
     "claude-haiku-5-5": "anthropic-messages",
     "claude-haiku-4-5": "anthropic-messages",
     "grok-4.7": "openai-responses",
@@ -1418,10 +1378,12 @@
     "muse-wonder-1.0": "openai-responses",
     "muse-spark-1.3": "openai-responses",
     "muse-spark-1.2": "openai-responses",
+    "qwen3.8-omni-flash": "openai-completions",
     "qwen3.8-max": "openai-completions",
     "qwen3.8-flash": "anthropic-messages",
     "qwen3.6-plus": "anthropic-messages",
     "qwen3.5-plus": "anthropic-messages",
+    "deepseek-v4.1-flash-ultra-fast": "openai-completions",
     "deepseek-v4.1-flash": "openai-completions",
     "deepseek-v4-pro": "openai-completions",
     "minimax-m3": "openai-completions",
@@ -1429,27 +1391,24 @@
     "minimax-m2.5": "openai-completions",
     "glm-5.3-flash": "openai-completions",
     "glm-5.3": "openai-completions",
-    "glm-5.2": "openai-completions",
-    "glm-5.1": "openai-completions",
-    "glm-5": "openai-completions",
     "kimi-k2.5": "openai-completions",
     "kimi-k2.6": "openai-completions",
-    "kimi-k2.7-code": "openai-completions",
     "kimi-k3": "openai-completions",
+    "kimi-k3.1-pro": "openai-completions",
     "mistral-large-4": "openai-completions",
+    "amazon-ergo-1.0": "openai-completions",
     "big-pickle": "openai-completions",
+    "muse-ember-1.1-free": "openai-responses",
+    "tidepool-alpha-free": "openai-completions",
     "iceman-free": "openai-completions",
-    "inkling-2-small-free": "openai-completions",
-    "glm-5.3-flash-free": "openai-completions",
     "deepseek-v4.1-flash-free": "openai-completions",
-    "beam-free": "openai-completions",
-    "flint-40b-free": "openai-completions",
-    "longcat-2.5-free": "openai-completions",
+    "flint-v1.1-free": "openai-completions",
     "hy4-flash-free": "openai-completions",
     "mimo-v2.6-flash-free": "openai-completions",
     "nemotron-3.5-lightning-free": "openai-completions",
-    "nemotron-3.5-super-vl-free": "openai-completions"
+    "nemotron-3.5-super-vl-free": "openai-completions",
+    "subq-savant-1.4-free": "openai-completions"
   },
-  "updatedAt": 1794934125203,
+  "updatedAt": 1797264860565,
   "baseURL": "https://opencode.ai/inference/go/v1"
 }

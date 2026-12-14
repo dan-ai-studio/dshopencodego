@@ -24,7 +24,16 @@ export function readModelIds(body: unknown): readonly string[] {
   if (!Array.isArray(data)) throw new Error('the model listing has no "data" array')
   const ids: string[] = []
   for (const entry of data) {
-    const id = (entry as { id?: unknown } | null)?.id
+    const row = entry as { id?: unknown; type?: unknown } | null
+    // Membership means "what a chat turn can call". The listing also advertises
+    // rows this plugin cannot drive — `embedding` and `decision` models answer
+    // on protocols no chat request can speak, and an id no protocol source
+    // describes is guessed into a chat protocol by `inferFamily`. Dropping them
+    // here keeps them out of every path that reads membership: the picker, the
+    // discovery call, and the bundled seed. A row that states no `type` is
+    // kept, so an older gateway shape still parses.
+    if (typeof row?.type === 'string' && row.type !== 'chat') continue
+    const id = row?.id
     if (typeof id === 'string' && id.length > 0) ids.push(id)
   }
   return [...new Set(ids)]

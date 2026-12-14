@@ -5,9 +5,10 @@
  * for one seed refresh. It reuses the real catalog build, so the seed can
  * never drift out of the file shape the runtime validates.
  */
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { readCacheFileSync } from '../src/catalog/cache-write.ts'
 import { OpencodeGoCatalog } from '../src/catalog/index.ts'
 import { DEFAULT_BASE_URL } from '../src/catalog/constants.ts'
 import { parseSnapshotFile } from '../src/catalog/snapshot-cache.ts'
@@ -33,9 +34,18 @@ export async function main(outPath: string): Promise<void> {
     overrides: {},
     cacheDir,
   })
-  const snapshot = await catalog.snapshot(true)
-  await catalog.settled()
-  const raw = JSON.parse(readFileSync(join(cacheDir, 'catalog-snapshot.json'), 'utf8')) as Record<string, unknown>
+    const snapshot = await catalog.snapshot(true)
+    await catalog.settled()
+    // The catalog hands its cache writes to the filesystem asynchronously
+    // (`cache-write.ts`), so a plain `readFileSync` can race the write and see
+    // ENOENT even though the build succeeded. `readCacheFileSync` returns the
+    // unflushed contents this process still holds, which is exactly the
+    // snapshot this run just built.
+    const cached = readCacheFileSync(cacheDir, 'catalog-snapshot.json')
+    if (cached === undefined) {
+      throw new Error(`seed: the catalog build wrote no snapshot under ${cacheDir}; refusing to write an empty seed`)
+    }
+    const raw = JSON.parse(cached) as Record<string, unknown>
   // Allowances are deliberately not seeded: they change without notice, and
   // a stale allowance misleads where a missing one simply falls back to the
   // frozen seed. The file keeps facts and protocols only.
