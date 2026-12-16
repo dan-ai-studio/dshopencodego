@@ -20,7 +20,7 @@
 
 ## 安装
 
-前提：DSH `0.3.0` 系列（`0.3.0-alpha.1` 及之后，含 `0.3.0-rc.1`、`0.3.0-rc.2`；见「兼容性」）；Node `^24.22.3 || >=26.13.1`；`dsh` 与 `pnpm` 可用。
+前提：DSH `0.3.0` 系列（`0.3.0-alpha.1` 及之后，含 `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`；见「兼容性」）；Node `^24.22.3 || >=26.13.1`；`dsh` 与 `pnpm` 可用。
 
 > **路由互斥**：同一个 profile 里 `opencode-go` 只能由一个适配器提供。装本插件前请先卸载旧插件（`dsh plugin --profile <p> remove @dan-ai-studio/dsh-opencode-go`），或清空 `llm-pi-ai` 配置里名为 `opencode-go` 的 provider。否则插件会记录一条明确的占用诊断，路由不会注册（其余功能照常）。
 
@@ -231,7 +231,7 @@ API Key 通过 Harness 凭证库提供（引用名 `OPENCODE_GO_API_KEY`），�
 
 ## 兼容性
 
-**支持**：DSH `0.3.0` 系列（`0.3.0-alpha.1` 及之后，含 `0.3.0-rc.1`、`0.3.0-rc.2`）。插件在 `engines.dsh` 与每个 `@deepseek-ai/dsh-*` 的 `peerDependencies` 上声明 `>=0.3.0-alpha.1 <0.4.0-0`；`0.2.3` 线及更早的版本一律不支持。开发依赖与验证基线是 `0.3.0-rc.1`。
+**支持**：DSH `0.3.0` 系列（`0.3.0-alpha.1` 及之后，含 `0.3.0-rc.1`、`0.3.0-rc.2`、`0.3.0-rc.3`）。插件在 `engines.dsh` 与每个 `@deepseek-ai/dsh-*` 的 `peerDependencies` 上声明 `>=0.3.0-alpha.1 <0.4.0-0`；`0.2.3` 线及更早的版本一律不支持。开发依赖与验证基线是 `0.3.0-rc.1`。
 
 **机制（不是写死）**：DSH 在挂载插件前会读取插件 `package.json` 的声明，对**运行时的 DSH 版本**做 semver 判定（含预发布，即 `includePrerelease`）。判定分两级，先命中先赢：
 
@@ -257,12 +257,12 @@ API Key 通过 Harness 凭证库提供（引用名 `OPENCODE_GO_API_KEY`），�
 | `@deepseek-ai/cordis` | `>=4.2.0-alpha.4 <4.3.0-0` | 同上（peer 通道）；覆盖 `0.3.0-alpha.1` 的 `4.2.0-alpha.4` 与 `0.3.0-rc.1` 起的 `4.2.0` |
 | `engines.node` | `^24.22.3 \|\| >=26.13.1` | 包管理器 |
 | 已打包依赖 `@earendil-works/pi-ai` | `^1.9.0`（与宿主同一条范围，打包时解析为 `1.10.0`），**打进产物**（devDependency） | 独立耦合：pi-ai 改请求构造即影响本插件的线上行为；其 opencode-go 内置目录同时是本插件的打底数据。打包后本插件**没有任何运行时依赖**，安装者不必再解析它 |
-| 已打包依赖 `@deepseek-ai/schemastery` | `~3.20.0`，**打进产物**（devDependency） | 构建期依赖 |
+| 已打包依赖 `@deepseek-ai/schemastery` | `~3.20.1`，**打进产物**（devDependency） | 构建期依赖 |
 
 维护时需要注意：
 
 - **必选与可选之分**：21 个 peer（20 个 `dsh-*` 加框架 `cordis`）中 9 个标了 `optional`（`dsh-api-remotes`、`dsh-client-locale`、`dsh-client-store`、`dsh-client-ui-layout`、`dsh-client-ui-model-selection`、`dsh-client-ui-primitives`、`dsh-client-ui-settings`、`dsh-client-ui-sidebar`、`dsh-client-ui-slots`）；其余 12 个是运行时必需的——`cordis`、`dsh-attachment`、`dsh-brand`、`dsh-client-ui-conversation`、`dsh-client-ui-renderer`、`dsh-credentials`、`dsh-fs`、`dsh-launch-environment`、`dsh-llm`、`dsh-timeout`、`dsh-typert-protocol`、`dsh-typert-registry`。这 21 个当前都**不参与加载判定**（见上：`engines.dsh` 单独决定），它们的价值在于声明依赖并供包管理器与读者使用。其中 `dsh-llm` 是最重的一处耦合（源码 import 二十余处）。
-- **名义范围 ≠ 实测范围**：声明范围是 `>=0.3.0-alpha.1 <0.4.0-0`，当前开发依赖与验证基线是 `0.3.0-rc.2`（门禁判定 + typecheck + 全量用例 + `npm ci`）。verify-scripts 的 priced 模型锚点随 pi 1.9+ 目录保持 `mimo-v2.6-flash`。范围内的其他版本没有逐个验证过。
+- **名义范围 ≠ 实测范围**：声明范围是 `>=0.3.0-alpha.1 <0.4.0-0`，当前开发依赖与验证基线是 `0.3.0-rc.3`（门禁判定 + typecheck + 全量用例 + `npm ci`）。verify-scripts 的 priced 模型锚点随 pi 1.9+ 目录保持 `mimo-v2.6-flash`。范围内的其他版本没有逐个验证过。
 - **上界就是跟版线**：`<0.4.0-0` 意味着 DSH 一旦发布 `0.4.0-0`（`0.4.0` 线的第一个预发布版），本插件必须同批发新版，否则所有用户加载失败。`tests/peer-coverage.spec.ts` 会同时断言下界接受已安装版本、上界拒绝 `0.4.0-0`，所以这条线漂移会在本地测试里先失败，而不是等用户加载失败。调整范围后用 `npm test` 验证即可（本地 mock 网关，零网络零 token）——范围以接口声明为准，不要用线上探测来"测"出一个范围。
 - **peer 覆盖已双向守住**：`dsh-typert-registry`、`dsh-client-ui-conversation`、`dsh-client-ui-renderer` 曾被源码 import 却未声明、门禁管不到，现已补进 `peerDependencies`；`tests/peer-coverage.spec.ts` 双向断言——源码用到的必须声明，声明了却没人用的必须删（`dsh-settings` 就这样被移除：设置表单实际由 `dsh-client-ui-settings` 提供）。
 - **豁免是按 profile 记的**：只有显式执行过 `dsh plugin allow-version` 的 profile 才享有豁免；没有记录就代表必须落在声明范围内。用 `dsh plugin version-exemptions` 可查看当前 profile 的豁免。
