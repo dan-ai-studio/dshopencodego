@@ -2,6 +2,21 @@
 
 本文件记录 `@dan-ai-studio/dshopencodego` 插件的所有重要变更。
 
+## [0.5.3] - 2026-12-22
+
+跟进 DSH `0.3.0-rc.4`。宿主接口零改动，这一跳只更新开发依赖、锁文件与文档。
+
+### 🔧 变更
+
+- **开发依赖 `0.3.0-rc.4`**：25 个 `@deepseek-ai/*` 从 `0.3.0-rc.3` 升到 `0.3.0-rc.4`。rc.3 → rc.4 含 2 个非合并提交 / 462 个文件（+526 / −488）：发布提交只改 450 个 `package.json` 的版本号；另一个 `fix(bash): backport optional runtime descriptions to DSH 0.3.0` 只改 `packages/shell/tool-bash`、`packages/client/ui-tool` 及各自文档/测试与会话快照。插件依赖的 25 个包除版本号外无任何源码变化；没有 `!:` 破坏性提交，包没有增删，`engines.dsh` 与 peer 范围不变。vendor 也原地不动：`cordis` `4.2.1`、`schemastery` `3.20.1`、loader/include `1.2.1`。
+- **锁文件重新解析**：从干净安装重建，`@earendil-works/pi-ai` 的声明仍与宿主一致为 `^1.9.0`，本次解析到 12-21 发布的 `1.11.0`（`pi-schema` / `pi-telemetry` 同步到 `1.11.0`），因此打进 `lib/` 的 pi-ai 由 `1.10.0` 变为 `1.11.0`。其余直接依赖范围未改；锁文件同时带入范围内的补丁更新（`typescript` `7.0.2` → `7.1.2`、`oxlint` `1.98.0` → `1.99.0`、`rolldown` / `vite` 与若干 AWS SDK 传递依赖等）。
+- **文档**：中英 README 补上 `0.3.0-rc.4` 支持列表，把验证基线与打包 pi-ai 版本改为 `0.3.0-rc.4` / `1.11.0`。
+
+### 🧪 验证
+
+- 三套 typecheck、oxlint、build、`check:seed`（7 天，31 个模型，上限 30 天）与 `npm audit`（0 漏洞）全过；25 个 DSH 开发依赖实测均为 `0.3.0-rc.4`，`npm ls --all` 无 invalid / missing peer。
+- 66 个离线测试文件 / 605 个用例全过；`tests/go-doc-url.spec.ts` 中基于文档表解析的用例通过。唯一失败的是实时请求两个外部文档 URL 的 200 检查：本机 Node `fetch` 对 GitHub raw 与 jsDelivr 均报 `ECONNRESET`（同一时刻 `curl` 访问 GitHub raw 返回 200），属外部链路问题，与本次依赖升级无关。
+
 ## [0.5.2] - 2026-12-16
 
 跟进 DSH `0.3.0-rc.3`。宿主接口零改动，这一跳只动了 vendor 版本号。

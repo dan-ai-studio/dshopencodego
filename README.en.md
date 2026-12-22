@@ -20,7 +20,7 @@ This plugin serves the `opencode-go` route with its own adapter and adds the usa
 
 ## Install
 
-Prerequisites: a DSH `0.3.0` release (`0.3.0-alpha.1` or later, `0.3.0-rc.1`, `0.3.0-rc.2` and `0.3.0-rc.3` included; see "Compatibility"); Node `^24.22.3 || >=26.13.1`; `dsh` and `pnpm` on PATH.
+Prerequisites: a DSH `0.3.0` release (`0.3.0-alpha.1` or later, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3` and `0.3.0-rc.4` included; see "Compatibility"); Node `^24.22.3 || >=26.13.1`; `dsh` and `pnpm` on PATH.
 
 > **One owner per route**: a profile can have exactly one adapter for `opencode-go`. Remove the previous plugin (`dsh plugin --profile <p> remove @dan-ai-studio/dsh-opencode-go`) or clear any `opencode-go` provider in `llm-pi-ai` first. Otherwise the plugin logs an explicit ownership diagnostic and does not register the route — everything else keeps working.
 
@@ -233,7 +233,7 @@ The "OpenCode Go" section shows the live gateway catalog (the count follows the 
 
 ## Compatibility
 
-**Supported**: DSH `0.3.0` releases (`0.3.0-alpha.1` and later, `0.3.0-rc.1`, `0.3.0-rc.2` and `0.3.0-rc.3` included). `engines.dsh` and every `@deepseek-ai/dsh-*` peer dependency declare `>=0.3.0-alpha.1 <0.4.0-0`; the `0.2.3` line and anything earlier is unsupported. The dev-dependency and verification baseline is `0.3.0-rc.1`.
+**Supported**: DSH `0.3.0` releases (`0.3.0-alpha.1` and later, `0.3.0-rc.1`, `0.3.0-rc.2`, `0.3.0-rc.3` and `0.3.0-rc.4` included). `engines.dsh` and every `@deepseek-ai/dsh-*` peer dependency declare `>=0.3.0-alpha.1 <0.4.0-0`; the `0.2.3` line and anything earlier is unsupported. The dev-dependency and verification baseline is `0.3.0-rc.4`.
 
 **The mechanism (not a hard pin)**: before mounting a plugin, DSH reads its `package.json` declarations and semver-checks the **running DSH version** against them (prereleases participate, i.e. `includePrerelease`). There are two levels, first match wins:
 
@@ -258,13 +258,13 @@ The verdict:
 | `peerDependencies` (20 `@deepseek-ai/dsh-*` packages) | all `>=0.3.0-alpha.1 <0.4.0-0` | takes over only when `engines.dsh` is absent; this plugin declares it, so the peers take no part today |
 | `@deepseek-ai/cordis` | `>=4.2.0-alpha.4 <4.3.0-0` | the same peer channel; covers `4.2.0-alpha.4` from `0.3.0-alpha.1` and `4.2.0` from `0.3.0-rc.1` on |
 | `engines.node` | `^24.22.3 \|\| >=26.13.1` | the package manager |
-| bundled `@earendil-works/pi-ai` | `^1.9.0` (the host's own range; resolves to `1.10.0` when bundling), **compiled into `lib/`** (devDependency) | an independent coupling: a change in pi-ai's request construction changes this plugin's wire behaviour, and its opencode-go builtin catalog is this plugin's fallback data. Bundling leaves the plugin with **no runtime dependencies** for an installer to resolve |
+| bundled `@earendil-works/pi-ai` | `^1.9.0` (the host's own range; resolves to `1.11.0` when bundling), **compiled into `lib/`** (devDependency) | an independent coupling: a change in pi-ai's request construction changes this plugin's wire behaviour, and its opencode-go builtin catalog is this plugin's fallback data. Bundling leaves the plugin with **no runtime dependencies** for an installer to resolve |
 | bundled `@deepseek-ai/schemastery` | `~3.20.1`, **compiled into `lib/` (devDependency) | a build-time dependency |
 
 Things to keep in mind when maintaining this:
 
 - **Required versus optional peers**: nine of the twenty-one are marked `optional` (`dsh-api-remotes`, `dsh-client-locale`, `dsh-client-store`, `dsh-client-ui-layout`, `dsh-client-ui-model-selection`, `dsh-client-ui-primitives`, `dsh-client-ui-settings`, `dsh-client-ui-sidebar`, `dsh-client-ui-slots`). The other twelve are required at runtime: `cordis`, `dsh-attachment`, `dsh-brand`, `dsh-client-ui-conversation`, `dsh-client-ui-renderer`, `dsh-credentials`, `dsh-fs`, `dsh-launch-environment`, `dsh-llm`, `dsh-timeout`, `dsh-typert-protocol`, and `dsh-typert-registry`. None of the twenty-one takes part in the load verdict today (see above: `engines.dsh` decides alone); their value is declaring the dependency for the package manager and for readers. `dsh-llm` is the heaviest coupling — more than twenty imports across the source.
-- **Declared range ≠ verified range**: the declaration is `>=0.3.0-alpha.1 <0.4.0-0`, and the current dev-dependency and verification baseline is `0.3.0-rc.3` (gate verdict + typecheck + full suite + `npm ci`). The verify-scripts priced-model anchor stays `mimo-v2.6-flash` with the pi 1.9+ catalog. Other versions inside the range were not verified one by one.
+- **Declared range ≠ verified range**: the declaration is `>=0.3.0-alpha.1 <0.4.0-0`, and the current dev-dependency and verification baseline is `0.3.0-rc.4` (gate verdict + typecheck + full suite + `npm ci`). The verify-scripts priced-model anchor stays `mimo-v2.6-flash` with the pi 1.9+ catalog. Other versions inside the range were not verified one by one.
 - **The upper bound is a tracking line**: `<0.4.0-0` means that the moment DSH ships `0.4.0-0` (the first prerelease on the `0.4.0` line), this plugin must ship a new release in the same window or every user loses the plugin. `tests/peer-coverage.spec.ts` asserts both ends — the lower bound accepts the installed version, the upper bound rejects `0.4.0-0` — so a drift here fails locally instead of failing on a user's machine. After changing a range, `npm test` is the verification (local mock gateway, no network, no tokens) — ranges follow what the interfaces declare, and are never "measured" with live probes.
 - **Peer coverage is now guarded both ways**: `dsh-typert-registry`, `dsh-client-ui-conversation`, and `dsh-client-ui-renderer` were imported by the source but absent from `peerDependencies`, invisible to the gate; they are declared now, and `tests/peer-coverage.spec.ts` asserts both directions — anything the source imports must be declared, and anything declared but unreached must be removed (`dsh-settings` went that way: the settings form is actually provided by `dsh-client-ui-settings`).
 - **Exemptions are per profile**: only a profile that ran `dsh plugin allow-version` has one, and no record means the plugin must stay inside the declared range. `dsh plugin version-exemptions` lists a profile's exemptions.
@@ -282,7 +282,7 @@ Things to keep in mind when maintaining this:
 | The usage button shows "unavailable" | An endpoint or credential change invalidated the previous reading. Fix the configuration and press Retry. It never shows `0` in place of a missing reading. |
 | npm publish fails with `ENEEDAUTH` | OIDC did not match: check the Trusted Publisher's **workflow filename** (must be exactly `publish-npm.yml`, case-sensitive) and the organization/repository fields; run on GitHub-hosted runners with `id-token: write`. A `repository.url` that does not match the GitHub repository is rejected as well. |
 | A flood of `Accessing non-existent property 'Allow' of module exports inside circular dependency` | Caused by `pi-ai`'s **named import** of `partial-json`: resolving a named export from CommonJS enumerates the module's exports, and that package's `index.js`/`options.js` require each other, so reading `Allow` before its module initialises prints once per read — **a plugin reload turns it into a flood** (a restart usually clears it). **Removed at the mechanism since v0.1.38**: `pi-ai` and `partial-json` are now **compiled into the bundle**, so Node's ESM→CJS interop is not involved and there is no enumeration of an uninitialised export to begin with. That is a fix, not a filter. |
-| The whole DSH process stalls during ultra-long tool calls (multi-MB arguments) | Observed on pi-ai `0.87.1`: per-delta re-parsing of the accumulated arguments (issue #9265 / PR #9461). This plugin does not port DSH's consumer-side patch (ADR-0005); the bundled dependency is now `1.10.0`, so a recurrence would be upstream behaviour and would be fixed by an upstream release. |
+| The whole DSH process stalls during ultra-long tool calls (multi-MB arguments) | Observed on pi-ai `0.87.1`: per-delta re-parsing of the accumulated arguments (issue #9265 / PR #9461). This plugin does not port DSH's consumer-side patch (ADR-0005); the bundled dependency is now `1.11.0`, so a recurrence would be upstream behaviour and would be fixed by an upstream release. |
 
 ## Development
 
