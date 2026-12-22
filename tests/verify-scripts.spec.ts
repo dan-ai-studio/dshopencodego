@@ -41,8 +41,14 @@ const PRICED_MODEL = 'mimo-v2.6-flash'
 /** The id `live-check.mjs` used to pin; pi-ai 1.3.0 dropped it. */
 const RETIRED_ID = 'deepseek-v4-flash'
 
-/** Builds and catalog reads are slower than the default budget on a cold run. */
-const SCRIPT_TIMEOUT = 60_000
+/**
+ * Builds and catalog reads are slower than the default budget on a cold run,
+ * and each child builds its own catalog from the network while the rest of the
+ * suite runs beside it. A 60s budget intermittently killed a healthy probe
+ * under that load, which then looked like a missing FAILED line rather than
+ * the timeout it was.
+ */
+const SCRIPT_TIMEOUT = 120_000
 
 let credentialsHome: string
 

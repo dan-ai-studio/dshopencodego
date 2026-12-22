@@ -2,6 +2,22 @@
 
 本文件记录 `@dan-ai-studio/dshopencodego` 插件的所有重要变更。
 
+## [0.6.2] - 2026-12-22
+
+清理不再有任何引用的文件与开发依赖。没有行为变化。
+
+### 🧹 清理
+
+- **删除重复的 models.dev 夹具**：`tests/fixtures/models-dev-api.json`（46.6 KB）与 `tests/fixtures/models-dev.ts` 是同一份数据的两种形式，JSON 副本从未被导入。
+- **删除一次性探针脚本**：`tools/probes/` 下 6 个 `.mjs` 写死了 pi-ai `0.87.1` 与旧的 `zen/go/v1` 端点，零引用。
+- **删除未使用的开发依赖**：`@deepseek-ai/cordis-plugin-include`、`dsh-error`、`dsh-sandbox`、`dsh-scope`、`dsh-session`、`dsh-settings` 在源码、测试、脚本与配置中都没有导入，也不是本插件的 peer；`node_modules` 因此少 22 个包，锁文件减 518 行。
+- **删除恒等包装**：`piApiOf` 只原样返回参数，除自己的测试外无人使用，函数与断言一并移除。
+
+### 🧪 验证
+
+- 三套 typecheck、oxlint、build 与离线全量 69 文件 / 629 用例在删除后全部通过。
+- `tests/verify-scripts.spec.ts` 的子进程预算从 60 秒放宽到 120 秒：每个子进程都要自行联网构建目录，与整套用例并行时，60 秒会偶发杀掉一个本来正常的探针，失败看起来像"少了 FAILED 输出"而不是超时。
+
 ## [0.6.1] - 2026-12-22
 
 参考 OpenCode 的 Rust 实现（`packages/ai-rs` 的 SSE 传输与桌面端有界读取）加固遥测解析，并让大请求压缩更省 CPU。

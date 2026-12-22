@@ -7,7 +7,6 @@ import {
   asWireProtocol,
   decideProtocol,
   inferProtocol,
-  piApiOf,
   protocolOfNpm,
   WIRE_PROTOCOLS,
 } from '../src/catalog/protocol.ts'
@@ -68,6 +67,5 @@ describe('asWireProtocol', () => {
   it('covers exactly the three gateway protocols', () => {
     expect([...WIRE_PROTOCOLS].toSorted()).toEqual(
       ['anthropic-messages', 'openai-completions', 'openai-responses'])
-    for (const protocol of WIRE_PROTOCOLS) expect(piApiOf(protocol)).toBe(protocol)
   })
 })

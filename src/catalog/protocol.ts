@@ -20,8 +20,6 @@
  * @module @dan-ai-studio/dshopencodego/catalog/protocol
  */
 
-import type { Api } from '@earendil-works/pi-ai'
-
 /** The three wire protocols the OpenCode Go gateway serves. */
 export type WireProtocol = 'anthropic-messages' | 'openai-completions' | 'openai-responses'
 
@@ -113,9 +111,4 @@ export function decideProtocol(id: string, evidence: ProtocolEvidence): Protocol
   if (evidence.builtin !== undefined) return { api: evidence.builtin, source: 'builtin' }
   if (evidence.online !== undefined) return { api: evidence.online, source: 'online' }
   return { api: inferProtocol(id), source: 'inferred' }
-}
-
-/** The pi-ai API string for one wire protocol. */
-export function piApiOf(api: WireProtocol): Api {
-  return api
 }
