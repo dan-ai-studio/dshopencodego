@@ -105,6 +105,8 @@ Configuration lives in the profile's `cordis.patch.yml`:
     connectTimeoutMs: 10000                   # longest wait for the TCP connection (ms, default 10000)
                                                # on timeout the pin counts as gone and the system
                                                # resolver is retried; ceiling 2147483647
+    goPlan: go                                # go / go-plus / go-teams: which tier the displayed allowances and default ranking follow
+    requestGzip: true                         # gzip inference bodies to official opencode.ai HTTPS endpoints (falls back to plain JSON)
     imageBudgetPreset                          # removed: the plugin always uses DSH's own image budgets
     modelVisibility:                          # per-model switches; unlisted models follow the default rule (see "The model list in the settings page")
       glm-5: true
@@ -130,7 +132,7 @@ Configuration lives in the profile's `cordis.patch.yml`:
         jitterRatio: 0.1                      # default 0.1, range 0 ~ 1
 ```
 
-**Validated on save**: those constraints are checked when the profile is **written**, not at the first request — `baseURL` must be http(s) with no query or fragment; `refreshMinutes` ranges from 1 to 10080; `keepAliveTimeoutMs` ranges from 1 to 1800000; `connectTimeoutMs` ranges from 1 to 2147483647; `requestLogMaxEntries` ranges from 50 to 2000; every `modelLimits` field may be `null`, meaning "select the catalog value explicitly" (`modelLimits.<id>: null` sends both fields back); `modelProtocols` accepts only those three values, and a wrong one makes that model appear as *configuration missing* (switch off, not selectable) rather than falling back to a guess; `retryPolicy` is a union (`normal` reads `maxRetries`/`retryableCodes`/`backoff`, `always` reads only `backoff`) and unknown keys are rejected.
+**Validated on save**: those constraints are checked when the profile is **written**, not at the first request — `baseURL` must be http(s) with no query or fragment; `refreshMinutes` ranges from 1 to 10080; `keepAliveTimeoutMs` ranges from 1 to 1800000; `connectTimeoutMs` ranges from 1 to 2147483647; `goPlan` accepts only `go`, `go-plus` or `go-teams`; `requestLogMaxEntries` ranges from 50 to 2000; every `modelLimits` field may be `null`, meaning "select the catalog value explicitly" (`modelLimits.<id>: null` sends both fields back); `modelProtocols` accepts only those three values, and a wrong one makes that model appear as *configuration missing* (switch off, not selectable) rather than falling back to a guess; `retryPolicy` is a union (`normal` reads `maxRetries`/`retryableCodes`/`backoff`, `always` reads only `backoff`) and unknown keys are rejected.
 
 The API key comes from the Harness credential store (reference name `OPENCODE_GO_API_KEY`), or from `export OPENCODE_GO_API_KEY=...`.
 
@@ -258,7 +260,7 @@ The verdict:
 | `peerDependencies` (20 `@deepseek-ai/dsh-*` packages) | all `>=0.3.0-alpha.1 <0.4.0-0` | takes over only when `engines.dsh` is absent; this plugin declares it, so the peers take no part today |
 | `@deepseek-ai/cordis` | `>=4.2.0-alpha.4 <4.3.0-0` | the same peer channel; covers `4.2.0-alpha.4` from `0.3.0-alpha.1` and `4.2.0` from `0.3.0-rc.1` on |
 | `engines.node` | `^24.22.3 \|\| >=26.13.1` | the package manager |
-| bundled `@earendil-works/pi-ai` | `^1.9.0` (the host's own range; resolves to `1.11.0` when bundling), **compiled into `lib/`** (devDependency) | an independent coupling: a change in pi-ai's request construction changes this plugin's wire behaviour, and its opencode-go builtin catalog is this plugin's fallback data. Bundling leaves the plugin with **no runtime dependencies** for an installer to resolve |
+| bundled `@earendil-works/pi-ai` | `^1.11.0` (resolves to `1.11.0` when bundling), **compiled into `lib/`** (devDependency) | an independent coupling: a change in pi-ai's request construction changes this plugin's wire behaviour, and its opencode-go builtin catalog is this plugin's fallback data. Bundling leaves the plugin with **no runtime dependencies** for an installer to resolve |
 | bundled `@deepseek-ai/schemastery` | `~3.20.1`, **compiled into `lib/` (devDependency) | a build-time dependency |
 
 Things to keep in mind when maintaining this:
@@ -297,7 +299,7 @@ npm run seed        # refresh the bundled catalog seed before a release (see "Re
 
 **Order matters**: `npm run build` must come before `npm test` — `tests/pack-contents.spec.ts` walks every `exports` target, and whether `lib/` exists decides whether that check runs or is silently skipped (it does not fail, it just stops protecting you). `package.json` no longer carries `prepare`, so `npm ci` will not build for you; all three CI workflows run `npm run build` explicitly.
 
-The suite covers configuration validation, the protocol ladder, gateway and online metadata, the catalog projection, the adapter on the wire (all three protocols), Remote contracts and services, session-header invariants, usage windows and the meter, the client controller and usage pill, both halves' mounting and registration, the error mapping for stream idle timeouts and aborts, the exit-code contract of the verification scripts, and several **structural invariants** (inject declarations match the source's reads, peer coverage holds both ways, the READMEs match the manifest, and the READMEs' claims about the upstream match the upstream actually installed). That is **67 test files** — a number `tests/readme-consistency.spec.ts` checks against the `tests/` directory, so it cannot drift.
+The suite covers configuration validation, the protocol ladder, gateway and online metadata, the catalog projection, the adapter on the wire (all three protocols), Remote contracts and services, session-header invariants, usage windows and the meter, the client controller and usage pill, both halves' mounting and registration, the error mapping for stream idle timeouts and aborts, the exit-code contract of the verification scripts, and several **structural invariants** (inject declarations match the source's reads, peer coverage holds both ways, the READMEs match the manifest, and the READMEs' claims about the upstream match the upstream actually installed). That is **70 test files** — a number `tests/readme-consistency.spec.ts` checks against the `tests/` directory, so it cannot drift.
 
 ### Adding a Remote namespace
 

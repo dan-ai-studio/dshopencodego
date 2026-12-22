@@ -71,7 +71,7 @@ describe('Console endpoint constant', () => {
 })
 
 describe('Console 86 models catalog', () => {
-  it('parses 85 of the 86 advertised models, refusing the one it cannot speak', async () => {
+  it('parses all 86 advertised models through the three supported wire protocols', async () => {
     const server = await gateway({ listing: CONSOLE_MODELS_FIXTURE })
     const stub = stubModelsDev(modelsDevDocument({}))
     try {
@@ -85,15 +85,15 @@ describe('Console 86 models catalog', () => {
 
       const snapshot = await catalog.snapshot()
       expect(snapshot.live).toBe(true)
-      // pi-ai 1.5.0 labels `gemini-4-argon` as `google-generative-ai` — a
-      // fourth protocol `buildProvider` has no implementation for. The gateway
-      // still advertises it, so the honest result is a refusal with the reason
-      // attached rather than a model that fails on first use. Everything else
-      // in the listing must still come through as callable.
-      expect(snapshot.facts.size).toBe(85)
-      expect([...snapshot.unavailable.keys()]).toEqual(['gemini-4-argon'])
-      expect(snapshot.unavailable.get('gemini-4-argon')).toContain('google-generative-ai')
-      expect(snapshot.provider.getModels().length).toBe(85)
+      // pi-ai labels `gemini-4-argon` as Google's native protocol. The gateway
+      // translates every text model onto its compatible APIs, so the route
+      // exposes it through Chat Completions rather than hiding it.
+      expect(snapshot.facts.size).toBe(86)
+      expect([...snapshot.unavailable.keys()]).toEqual([])
+      expect(snapshot.facts.get('gemini-4-argon')).toMatchObject({
+        api: 'openai-completions', protocolSource: 'inferred',
+      })
+      expect(snapshot.provider.getModels().length).toBe(86)
 
       // Verify every model has a valid wire protocol
       const validApis = new Set(['openai-completions', 'openai-responses', 'anthropic-messages'])
@@ -151,7 +151,8 @@ describe('Console 86 models catalog', () => {
   it('formats model base URLs correctly for all three wire protocols on Console', () => {
     const consoleBase = 'https://opencode.ai/inference/v1'
 
-    // Anthropic Messages strips /v1 so SDK can append /v1/messages -> /inference/v1/messages
+    // Inference uses the protocol-specific front doors. Anthropic's base has
+    // no /v1 because its SDK appends /v1/messages.
     const messagesModel = toPiModel(mockFact({
       id: 'claude-sonnet-4-6',
       name: 'Claude Sonnet 4.6',
@@ -160,9 +161,9 @@ describe('Console 86 models catalog', () => {
       contextWindow: 200_000,
       maxTokens: 8192,
     }), consoleBase)
-    expect(messagesModel.baseUrl).toBe('https://opencode.ai/inference')
+    expect(messagesModel.baseUrl).toBe('https://opencode.ai/inference/anthropic')
 
-    // OpenAI Completions keeps /inference/v1 so SDK appends /chat/completions -> /inference/v1/chat/completions
+    // OpenAI SDKs append /chat/completions below the advertised v1 base.
     const completionsModel = toPiModel(mockFact({
       id: 'glm-5.1',
       name: 'GLM 5.1',
@@ -170,9 +171,9 @@ describe('Console 86 models catalog', () => {
       protocolSource: 'inferred',
       assumedLimits: true,
     }), consoleBase)
-    expect(completionsModel.baseUrl).toBe('https://opencode.ai/inference/v1')
+    expect(completionsModel.baseUrl).toBe('https://opencode.ai/inference/openai/v1')
 
-    // OpenAI Responses keeps /inference/v1 so SDK appends /responses -> /inference/v1/responses
+    // Responses shares the OpenAI base and the SDK appends /responses.
     const responsesModel = toPiModel(mockFact({
       id: 'gpt-5.5',
       name: 'GPT 5.5',
@@ -180,7 +181,7 @@ describe('Console 86 models catalog', () => {
       protocolSource: 'inferred',
       assumedLimits: true,
     }), consoleBase)
-    expect(responsesModel.baseUrl).toBe('https://opencode.ai/inference/v1')
+    expect(responsesModel.baseUrl).toBe('https://opencode.ai/inference/openai/v1')
   })
 })
 
@@ -236,6 +237,8 @@ describe('Console streaming on the wire', () => {
           connectTimeoutMs: 10_000,
           modelLimits: {},
           modelProtocols: {},
+          goPlan: 'go',
+          requestGzip: false,
           pinnedAddresses: {},
           requestLogEnabled: false,
           requestLogDebug: false,

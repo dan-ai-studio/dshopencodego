@@ -26,6 +26,8 @@ function configFor(baseURL: string, overrides: Partial<OpencodeGoConfig> = {}): 
     connectTimeoutMs: 10_000,
     modelLimits: {},
     modelProtocols: {},
+    goPlan: 'go',
+    requestGzip: false,
     pinnedAddresses: {},
     requestLogEnabled: false,
     requestLogDebug: false,

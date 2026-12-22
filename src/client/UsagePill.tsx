@@ -60,6 +60,11 @@ function failureOf(error: unknown): Failure {
  */
 const POLL_MS = 5 * 60_000
 
+/** Render a gateway USD amount without inventing precision beyond micro-dollars. */
+function formatUsd(value: number): string {
+  return `$${value.toFixed(6).replace(/0+$/, '').replace(/\.$/, '')}`
+}
+
 /**
  * Mount the pill only while the conversation's selected provider is this route.
  */
@@ -182,6 +187,25 @@ function ActiveUsage({
           <span>{t('usageReasoning')}</span>
           <strong>{meter.totals.reasoningTokens.toLocaleString(getLocale?.())}</strong>
         </div>}
+        {(meter.totals.gatewayCalls ?? 0) > 0 && <>
+          {meter.totals.gatewayCostUsd !== undefined && <div className={css.row}>
+            <span>{t('usageGatewayCost')}</span>
+            <strong>{formatUsd(meter.totals.gatewayCostUsd)}</strong>
+          </div>}
+          {meter.totals.gatewayAllowanceUsd !== undefined && <div className={css.row}>
+            <span>{t('usageGatewayAllowance')}</span>
+            <strong>{formatUsd(meter.totals.gatewayAllowanceUsd)}</strong>
+          </div>}
+          {meter.totals.gatewayListCostUsd !== undefined && <div className={css.row}>
+            <span>{t('usageGatewayListCost')}</span>
+            <strong>{formatUsd(meter.totals.gatewayListCostUsd)}</strong>
+          </div>}
+          {meter.totals.billingSource !== undefined && <div className={css.row}>
+            <span>{t('usageGatewaySource')}</span>
+            <strong>{meter.totals.billingSource}</strong>
+          </div>}
+          <p className={css.hint}>{t('usageGatewayHint')}</p>
+        </>}
         <p className={css.hint}>{t('usageLocalHint')}</p>
       </div>}
       {updatedAt !== undefined && <p className={css.hint}>{t('usageLastUpdated')} {new Date(updatedAt).toLocaleString(getLocale?.())}</p>}

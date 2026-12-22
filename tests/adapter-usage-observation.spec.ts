@@ -44,6 +44,13 @@ const USAGE = {
   total_tokens: 111,
   prompt_tokens_details: { cached_tokens: 5 },
   completion_tokens_details: { reasoning_tokens: 80 },
+  cost: 0,
+  opencode: {
+    billing_source: 'go',
+    list_cost: 0.00412,
+    allowance: 0.00412,
+    tokens: { input: 6, output: 100, reasoning: 80, cache_read: 5, cache_write_5m: 0, cache_write_1h: 0 },
+  },
 }
 
 /** One Chat Completions delta, the shape the gateway sends. */
@@ -134,6 +141,8 @@ function configFor(baseURL: string): OpencodeGoConfig {
     connectTimeoutMs: 10_000,
     modelLimits: {},
     modelProtocols: {},
+    goPlan: 'go',
+    requestGzip: false,
     pinnedAddresses: {},
     requestLogEnabled: false,
     requestLogDebug: false,
@@ -148,7 +157,7 @@ async function meterAfterCall(baseURL: string, model: string): Promise<ReturnTyp
     config: () => configFor(baseURL),
     resolveApiKey: async () => 'test-key',
     readDocument: offlineDocument(),
-    onUsage: ({ model: id, usage }) => meter.record(id, usage),
+    onUsage: ({ model: id, usage, telemetry }) => meter.record(id, usage, telemetry),
   })
   const options: GenerateOptions = {
     provider: 'opencode-go',
@@ -177,6 +186,11 @@ describe('usage observation', () => {
         cacheReadTokens: 5,
         totalTokens: 111,
         reasoningTokens: 80,
+        gatewayCalls: 1,
+        gatewayCostUsd: 0,
+        gatewayListCostUsd: 0.00412,
+        gatewayAllowanceUsd: 0.00412,
+        billingSource: 'go',
       })
     } finally {
       stub.restore()

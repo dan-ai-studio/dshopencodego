@@ -13,6 +13,7 @@
 import { isModelEnabled, recommendedIds, sortModels } from '../models.ts'
 import type { ModelSummary } from '../models.ts'
 import { goQuotaFor } from '../go-limits.ts'
+import type { GoPlan } from '../go-limits.ts'
 import type { CatalogSnapshot } from './index.ts'
 import type { CatalogDegradation } from './index.ts'
 
@@ -85,6 +86,7 @@ export function catalogReading(
   visibility: Readonly<Record<string, boolean>>,
   listingFailure?: string,
   now?: number,
+  goPlan: GoPlan = 'go',
 ): CatalogReading {
   const gatewayQuotas = snapshot.gatewayQuotas
   const documentQuotas = snapshot.documentQuotas
@@ -124,7 +126,7 @@ export function catalogReading(
   ]
   // Nobody configured switches? Then the default configuration keeps the top
   // few by published monthly allowance, and every row carries that default.
-  const recommended = recommendedIds(rows)
+  const recommended = recommendedIds(rows, goPlan)
   const models = rows.map(row => ({ ...row, recommended: recommended.has(row.id) }))
   const enabled = models.filter(model => isModelEnabled(model, visibility)).length
   return {

@@ -13,6 +13,7 @@ import { isModelEnabled } from '../models.ts'
 import type { ModelSummary } from '../models.ts'
 import type { InputModality } from '../catalog/metadata.ts'
 import { monthlyUsdRank } from '../go-limits.ts'
+import type { GoPlan } from '../go-limits.ts'
 
 /** How the model list is ordered. */
 export type ModelSort = 'default' | 'released' | 'name' | 'context' | 'enabled' | 'quota' | 'price'
@@ -59,6 +60,7 @@ function sortRows(
   sort: ModelSort,
   visibility: Readonly<Record<string, boolean>>,
   locale: string | undefined,
+  plan: GoPlan = 'go',
 ): ModelSummary[] {
   if (sort === 'default') return [...rows]
   const byName = (left: ModelSummary, right: ModelSummary): number => left.name.localeCompare(right.name, locale)
@@ -78,7 +80,7 @@ function sortRows(
       // Largest monthly allowance first; a free tier (unlimited) leads, and a
       // model with no published allowance sorts last.
       return copy.sort((left, right) =>
-        monthlyUsdRank(right.goQuota) - monthlyUsdRank(left.goQuota) || byName(left, right))
+        monthlyUsdRank(right.goQuota, plan) - monthlyUsdRank(left.goQuota, plan) || byName(left, right))
     case 'price':
       // Cheapest input rate first; models with no published rate sort last.
       return copy.sort((left, right) =>
@@ -101,6 +103,7 @@ export function visibleModels(
   filter: ModelFilter,
   visibility: Readonly<Record<string, boolean>>,
   locale?: string,
+  plan: GoPlan = 'go',
 ): ModelSummary[] {
   const needle = filter.query.trim().toLowerCase()
   const rows = models.filter((model) => {
@@ -109,7 +112,7 @@ export function visibleModels(
     if (needle.length === 0) return true
     return model.id.toLowerCase().includes(needle) || model.name.toLowerCase().includes(needle)
   })
-  return sortRows(rows, filter.sort, visibility, locale)
+  return sortRows(rows, filter.sort, visibility, locale, plan)
 }
 
 /** Translation key for each modality, kept exhaustive over the union. */

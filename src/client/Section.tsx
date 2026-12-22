@@ -34,7 +34,8 @@ import {
   MAX_REQUEST_LOG_MAX_ENTRIES,
   MIN_REQUEST_LOG_MAX_ENTRIES,
 } from '../request-log/limits.ts'
-import { SEED_TRANSCRIBED } from '../go-limits.ts'
+import { allowanceForPlan, isGoPlan, SEED_TRANSCRIBED } from '../go-limits.ts'
+import type { GoPlan } from '../go-limits.ts'
 import { isModelEnabled } from '../models.ts'
 import { isAddress } from './address.ts'
 import { compactCount, INITIAL_FILTER, inputModalityLabels, visibleModels } from './model-view.ts'
@@ -60,6 +61,10 @@ interface SectionSettings {
   readonly requestLogDebug: boolean
   /** How many request-log entries the Host keeps. */
   readonly requestLogMaxEntries: number
+  /** Subscription tier used for allowances and default ranking. */
+  readonly goPlan: GoPlan
+  /** Whether official-host inference requests may use gzip. */
+  readonly requestGzip: boolean
 }
 
 /** The read/write contract of the settings scope, structurally typed. */
@@ -304,6 +309,8 @@ function settingsOf(value: unknown): SectionSettings | undefined {
     requestLogMaxEntries: typeof requestLogMaxEntries === 'number'
       ? requestLogMaxEntries
       : DEFAULT_REQUEST_LOG_MAX_ENTRIES,
+    goPlan: isGoPlan(record['goPlan']) ? record['goPlan'] : 'go',
+    requestGzip: typeof record['requestGzip'] === 'boolean' ? record['requestGzip'] : true,
   }
 }
 
@@ -919,6 +926,28 @@ export class SectionController {
     )
   }
 
+  /** Change which Go subscription tier drives allowances and default ranking. */
+  async setGoPlan(plan: GoPlan): Promise<void> {
+    const scope = this.services.scope
+    const current = this.state.settings
+    if (scope === undefined || current === undefined || !this.state.writable || !isGoPlan(plan)) return
+    await this.write(
+      () => scope.set('goPlan', plan),
+      () => this.set({ settings: { ...current, goPlan: plan } }),
+    )
+  }
+
+  /** Enable or disable gzip for inference requests to official OpenCode hosts. */
+  async setRequestGzip(enabled: boolean): Promise<void> {
+    const scope = this.services.scope
+    const current = this.state.settings
+    if (scope === undefined || current === undefined || !this.state.writable || typeof enabled !== 'boolean') return
+    await this.write(
+      () => scope.set('requestGzip', enabled),
+      () => this.set({ settings: { ...current, requestGzip: enabled } }),
+    )
+  }
+
   /**
    * Flip request-log debug detail. Only recorded while the master switch is
    * on; the page does not enforce the pairing, the recorder does.
@@ -1000,11 +1029,11 @@ function priceLabel(model: CatalogReading['models'][number]): string {
   return `$${model.cost.input} / $${model.cost.output}`
 }
 
-/** "$60", or "unlimited" for a free model — the Go-tier monthly allowance. */
-function quotaLabel(model: CatalogReading['models'][number], t: (key: string) => string): string {
-  const quota = model.goQuota
-  if (quota === undefined) return '—'
-  return quota.monthlyUsd === 'unlimited' ? t('quotaUnlimited') : `$${quota.monthlyUsd}`
+/** "$60", or "unlimited" for a free model — the selected Go plan's allowance. */
+function quotaLabel(model: CatalogReading['models'][number], t: (key: string) => string, plan: GoPlan): string {
+  const amount = allowanceForPlan(model.goQuota, plan)
+  if (amount === undefined) return '—'
+  return amount === 'unlimited' ? t('quotaUnlimited') : `$${amount}`
 }
 
 /** One-click update banner; renders nothing while the panel is idle. */
@@ -1220,10 +1249,11 @@ export function Section({ controller, t, getLocale, openRequestLog }: SectionInj
   const reading = state.reading
   const network = state.network
   const visibility = state.settings?.modelVisibility ?? {}
+  const goPlan = state.settings?.goPlan ?? 'go'
   const editable = state.writable && state.settings !== undefined
   const rows = reading === undefined
     ? []
-    : visibleModels(reading.models, state.filter, visibility, getLocale?.())
+    : visibleModels(reading.models, state.filter, visibility, getLocale?.(), goPlan)
   const hidden = reading === undefined ? 0 : reading.models.length - rows.length
   return <section className={css.root}>
     <h2 className={css.title}>{t('nav')}</h2>
@@ -1380,6 +1410,33 @@ export function Section({ controller, t, getLocale, openRequestLog }: SectionInj
         <span className={css.hint}>{t('connectTimeoutHint')}</span>
       </div>
       <div className={css.row}>
+        <label className={css.hint} htmlFor="dshopencodego-plan">{t('goPlanLabel')}</label>
+        <select
+          id="dshopencodego-plan"
+          className={css.number}
+          disabled={!editable || state.saving}
+          value={goPlan}
+          onChange={event => { void controller.setGoPlan(event.target.value as GoPlan) }}
+        >
+          <option value="go">{t('goPlanGo')}</option>
+          <option value="go-plus">{t('goPlanPlus')}</option>
+          <option value="go-teams">{t('goPlanTeams')}</option>
+        </select>
+        <span className={css.hint}>{t('goPlanHint')}</span>
+      </div>
+      <div className={css.row}>
+        <label className={css.hint}>
+          <input
+            type="checkbox"
+            checked={state.settings?.requestGzip ?? true}
+            disabled={!editable || state.saving}
+            onChange={event => { void act(async () => { await controller.setRequestGzip(event.target.checked) }) }}
+          />
+          {` ${t('requestGzipLabel')}`}
+        </label>
+        <span className={css.hint}>{t('requestGzipHint')}</span>
+      </div>
+      <div className={css.row}>
         <strong>{t('requestLogTitle')}</strong>
       </div>
       <p className={css.hint}>{t('requestLogHint')}</p>
@@ -1507,7 +1564,7 @@ export function Section({ controller, t, getLocale, openRequestLog }: SectionInj
                   && <span>{`${t('iosContext')} ${model.contextWindow.toLocaleString(getLocale?.())}`}</span>}
                 <span>{ioLabel(model, t)}</span>
                 <span>{priceLabel(model)}</span>
-                <span>{quotaLabel(model, t)}</span>
+                <span>{quotaLabel(model, t, goPlan)}</span>
               </div>
               {modalities.length > 0 && <div className={css.itemModalities}>
                 {`${t('inputLabel')} ${modalities}`}

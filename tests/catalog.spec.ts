@@ -563,21 +563,21 @@ describe('live catalog', () => {
     }
   })
 
-  it('refuses a model whose builtin protocol this plugin does not implement', async () => {
-    // pi-ai's builtin catalog is wider than this plugin's three protocols:
-    // 1.5.0 labels `gemini-4-argon` as `google-generative-ai`,
-    // which `buildProvider` has no entry for. It used to reach the model list
-    // through an unchecked cast and be advertised as fully configurable, so
-    // the refusal only arrived when a stream was attempted. Refusing it up
-    // front — with the reason — is the same treatment a malformed record gets,
-    // and the rest of the listing must be unaffected.
+  it('routes native-only Gemini chat through the gateway’s compatible Chat Completions API', async () => {
+    // pi-ai labels `gemini-4-argon` as `google-generative-ai`, which this
+    // plugin does not mount. OpenCode translates every Go text model onto the
+    // OpenAI-compatible front doors, so the advertised chat model stays usable
+    // under the inferred compatible protocol instead of disappearing offline.
     const server = await gateway({ listing: ['glm-5.3', 'gemini-4-argon'] })
     const stub = stubModelsDev(modelsDevDocument({}))
     try {
       const snapshot = await catalogFor(server.baseURL).snapshot()
       expect(snapshot.live).toBe(true)
-      expect(snapshot.facts.has('gemini-4-argon')).toBe(false)
-      expect(snapshot.unavailable.get('gemini-4-argon')).toContain('google-generative-ai')
+      expect(snapshot.facts.get('gemini-4-argon')).toMatchObject({
+        api: 'openai-completions',
+        protocolSource: 'inferred',
+      })
+      expect(snapshot.unavailable.has('gemini-4-argon')).toBe(false)
       expect(snapshot.facts.has('glm-5.3')).toBe(true)
     } finally {
       stub.restore()

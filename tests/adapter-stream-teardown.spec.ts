@@ -163,6 +163,8 @@ function configFor(baseURL: string, streamIdleTimeoutMs: number): OpencodeGoConf
     connectTimeoutMs: 10_000,
     modelLimits: {},
     modelProtocols: {},
+    goPlan: 'go',
+    requestGzip: false,
     pinnedAddresses: {},
     requestLogEnabled: false,
     requestLogDebug: false,

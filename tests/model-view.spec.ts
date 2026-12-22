@@ -81,6 +81,17 @@ describe('model view', () => {
       .toEqual(['echo', 'alpha', 'bravo', 'charlie'])
   })
 
+  it('orders the allowance by the chosen Go plan', () => {
+    const rows: ModelSummary[] = [
+      { id: 'go-led', name: 'Go lead', goQuota: { monthlyUsd: 100, byPlan: { go: 100, 'go-plus': 10 } } },
+      { id: 'plus-led', name: 'Plus lead', goQuota: { monthlyUsd: 10, byPlan: { go: 10, 'go-plus': 240 } } },
+    ]
+    const ids = (plan: 'go' | 'go-plus'): string[] =>
+      visibleModels(rows, filter({ sort: 'quota' }), {}, undefined, plan).map(row => row.id)
+    expect(ids('go')).toEqual(['go-led', 'plus-led'])
+    expect(ids('go-plus')).toEqual(['plus-led', 'go-led'])
+  })
+
   it('orders by input price, cheapest first, unpriced last', () => {
     expect(ids(visibleModels(MODELS, filter({ sort: 'price' }), {})))
       .toEqual(['alpha', 'bravo', 'charlie'])

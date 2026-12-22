@@ -53,6 +53,11 @@ function parseTotals(value: unknown): GoMeter['totals'] {
   // omission has to survive the wire.
   const optionalCount = (key: string): number | undefined => row[key] === undefined ? undefined : count(key)
   const reasoningTokens = optionalCount('reasoningTokens')
+  const gatewayCalls = optionalCount('gatewayCalls')
+  const gatewayCostUsd = optionalCount('gatewayCostUsd')
+  const gatewayListCostUsd = optionalCount('gatewayListCostUsd')
+  const gatewayAllowanceUsd = optionalCount('gatewayAllowanceUsd')
+  const billingSource = typeof row['billingSource'] === 'string' ? row['billingSource'] : undefined
   return {
     calls: count('calls'),
     inputTokens: count('inputTokens'),
@@ -61,6 +66,11 @@ function parseTotals(value: unknown): GoMeter['totals'] {
     cacheWriteTokens: count('cacheWriteTokens'),
     totalTokens: count('totalTokens'),
     ...reasoningTokens === undefined ? {} : { reasoningTokens },
+    ...gatewayCalls === undefined ? {} : { gatewayCalls },
+    ...gatewayCostUsd === undefined ? {} : { gatewayCostUsd },
+    ...gatewayListCostUsd === undefined ? {} : { gatewayListCostUsd },
+    ...gatewayAllowanceUsd === undefined ? {} : { gatewayAllowanceUsd },
+    ...billingSource === undefined ? {} : { billingSource },
   }
 }
 

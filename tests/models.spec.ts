@@ -82,10 +82,36 @@ describe('recommendedIds', () => {
   })
 
   it('does not depend on the caller carrying a quota field', () => {
-    // Two projections of the same id: one with a quota field, one without.
-    const withField = recommendedIds([model('mimo-v2.6-pro', { goQuota: { monthlyUsd: 60 } })])
+    // Two projections of the same id: one carrying the live quota, one
+    // relying on the transcribed table. Both agree.
+    const withField = recommendedIds([model('mimo-v2.6-pro', { goQuota: { monthlyUsd: 15 } })])
     const without = recommendedIds([model('mimo-v2.6-pro')])
     expect([...withField]).toEqual([...without])
+  })
+
+  it('ranks by the selected subscription tier when the gateway reports all three', () => {
+    // Six paid models for five slots, so the tier decides which one is left
+    // out. `plus-star` is last on Go and first on Go Plus; `go-star` is the
+    // reverse. Ties resolve by id.
+    const plusStar = model('plus-star', { goQuota: { monthlyUsd: 15, byPlan: { go: 15, 'go-plus': 240, 'go-teams': 20 } } })
+    const goStar = model('go-star', { goQuota: { monthlyUsd: 200, byPlan: { go: 200, 'go-plus': 5, 'go-teams': 205 } } })
+    const shared = ['s1', 's2', 's3', 's4'].map((id, index) => model(id, {
+      goQuota: { monthlyUsd: 60 + index, byPlan: { go: 60 + index, 'go-plus': 60 + index, 'go-teams': 60 + index } },
+    }))
+    const rows = [plusStar, goStar, ...shared]
+    expect(recommendedIds(rows, 'go').has('plus-star')).toBe(false)
+    expect(recommendedIds(rows, 'go-plus').has('plus-star')).toBe(true)
+    expect(recommendedIds(rows, 'go').has('go-star')).toBe(true)
+    expect(recommendedIds(rows, 'go-plus').has('go-star')).toBe(false)
+    expect([...recommendedIds(rows, 'go-teams')]).toContain('go-star')
+  })
+
+  it('a free tier reported by the gateway is recognised even without a "free" name', () => {
+    const ids = recommendedIds([
+      model('quietly-unlimited', { goQuota: { monthlyUsd: 'unlimited' } }),
+      model('paid', { goQuota: { monthlyUsd: 5 } }),
+    ])
+    expect([...ids].toSorted()).toEqual(['paid', 'quietly-unlimited'])
   })
 })
 

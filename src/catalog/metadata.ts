@@ -18,7 +18,7 @@
 import type { Api, Model, ModelCost, ModelThinkingLevel, ThinkingLevelMap } from '@earendil-works/pi-ai'
 import { asWireProtocol, decideProtocol, protocolOfNpm } from './protocol.ts'
 import type { ProtocolSource, WireProtocol } from './protocol.ts'
-import { MODEL_METADATA_PROVIDER } from './constants.ts'
+import { CONSOLE_BASE_URL, DEFAULT_BASE_URL, MODEL_METADATA_PROVIDER } from './constants.ts'
 
 /** Input modalities this build can name, in display order. */
 export const INPUT_MODALITIES = ['text', 'image', 'audio', 'video', 'pdf'] as const
@@ -54,6 +54,11 @@ export interface ModelFacts {
   readonly cost: ModelCost
   readonly deprecated: boolean
   readonly releaseDate: string | undefined
+  /**
+   * Protocol-specific inference base advertised by the live gateway. Present
+   * only when the gateway names one for this model's selected protocol.
+   */
+  readonly inferenceBaseURL?: string
 }
 
 /** Parsed online metadata for every id models.dev describes. */
@@ -218,9 +223,40 @@ function compatFor(
   return inherited ?? ({} as Model<Api>['compat'])
 }
 
-/** The base URL one protocol's SDK expects for this gateway. */
-export function modelBaseURL(api: WireProtocol, baseURL: string): string {
+/** Official control-plane bases mapped to their canonical inference prefixes. */
+const OFFICIAL_INFERENCE_PREFIXES: Readonly<Record<string, string>> = {
+  [DEFAULT_BASE_URL]: 'https://opencode.ai/inference/go',
+  [CONSOLE_BASE_URL]: 'https://opencode.ai/inference',
+}
+
+/**
+ * The base URL one protocol's SDK expects.
+ *
+ * OpenCode's listed control bases are legacy/top-level endpoints
+ * (`.../inference/go/v1`, `.../inference/v1`) while inference now lives under
+ * protocol-specific paths. Keep catalog and usage reads on the configured
+ * control base, but send inference to the canonical base the model/gateway
+ * advertises. Custom gateways keep their configured base verbatim.
+ */
+export function modelBaseURL(api: WireProtocol, baseURL: string, advertised?: string): string {
   const base = baseURL.replace(/\/+$/, '')
+  const prefix = OFFICIAL_INFERENCE_PREFIXES[base]
+  if (prefix !== undefined) {
+    if (advertised !== undefined) {
+      try {
+        const url = new URL(advertised)
+        if (url.protocol === 'https:' && url.origin === 'https://opencode.ai'
+          && (url.pathname === prefix || url.pathname.startsWith(`${prefix}/`))) {
+          const path = url.pathname.replace(/\/+$/, '')
+          return api === 'anthropic-messages' ? path.replace(/\/v1$/, '') : path
+        }
+      } catch {
+        // A malformed advertisement never redirects a credential; use canonical below.
+      }
+    }
+    if (api === 'anthropic-messages') return `${prefix}/anthropic`
+    return `${prefix}/openai/v1`
+  }
   // The Anthropic SDK appends `/v1/messages`; the OpenAI SDKs append paths
   // below `/v1`, which the configured base already carries.
   return api === 'anthropic-messages' ? base.replace(/\/v1$/, '') : base
@@ -339,7 +375,7 @@ export function toPiModel(facts: ModelFacts, baseURL: string): Model<Api> {
     name: facts.name,
     provider: 'opencode-go',
     api: facts.api as Api,
-    baseUrl: modelBaseURL(facts.api, baseURL),
+    baseUrl: modelBaseURL(facts.api, baseURL, facts.inferenceBaseURL),
     reasoning: facts.reasoning,
     ...facts.thinkingLevelMap === undefined ? {} : { thinkingLevelMap: facts.thinkingLevelMap },
     input: [...facts.input],

@@ -2,6 +2,25 @@
 
 本文件记录 `@dan-ai-studio/dshopencodego` 插件的所有重要变更。
 
+## [0.6.0] - 2026-12-22
+
+对齐最新 OpenCode Go 契约（协议化推理基址、三档套餐、网关实报费用），并跟进全部可选能力。
+
+### ✨ 新增 / 变更
+
+- **协议化推理基址**：OpenCode 现在把每个协议放在自己的入口下（`/inference/go/openai/v1`、`/inference/go/anthropic`、`/inference/go/google/v1beta`），pi-ai 1.11 内置目录与 Harness 文档同样如此。本插件的推理地址不再固定为控制面 `/inference/go/v1`：网关 `/models` 每个协议条目声明的 `base_url` 优先，其次 pi-ai 内置条目，最后才回落到规范化基址；`/models` 与 `/usage` 仍在配置的 `baseURL` 上。自定义网关（非 `opencode.ai`）完全保持原样，广告地址永远不能把凭证引向别的域名。
+- **Go / Go Plus / Go Teams**：网关 `go.monthly_usage` 现在同时给出 `go`、`go-plus`、`go-teams`，插件三者都保留。新增 `goPlan` 配置（默认 `go`）决定设置页显示的额度、额度排序与默认启用的模型集合；Go Plus 下 `hy4`、`longcat-2.5`、`muse-ember-1.1` 等模型的额度远高于 Go 档，旧行为会把它们排错。
+- **原生协议模型的兼容回退**：`gemini-4-argon` 这类只声明 Gemini 原生协议的模型，以前整条从列表里消失。网关会把每个文本模型翻译到 OpenAI/Anthropic 兼容入口，因此现在用 Chat Completions 兼容路由列出它并标注「协议为推断」，而不是让它不可用。
+- **请求体 gzip**：新增 `requestGzip`（默认开启）。只对官方 `opencode.ai` HTTPS 端点、且请求体至少 1 KB 时压缩；压缩失败或代理不接受时自动回落明文，`content-length` 会一并去掉。
+- **网关实报费用**：响应最终 usage 事件里的 `usage.cost`、`opencode.list_cost`、`opencode.allowance` 与 `billing_source` 现在会被读出（被动克隆响应流，不改变 pi-ai 读到的内容），并累计进进程级计量与用量面板。Go 内的请求 `cost` 为 0 是 `cost 0` 而不是"没上报"；`billing_source` 还能反过来说明请求实际走的是哪一档。
+- **`@earendil-works/pi-ai` `^1.9.0` → `^1.11.0`**：锁定 1.11.0（12-21 发布）。其 opencode-go 内置目录覆盖当前网关全部 32 个聊天模型，含各自的协议与规范基址。
+
+### 🧪 验证
+
+- 三套 typecheck、oxlint、build、`check:seed`、全量离线用例与 `npm audit`（0 漏洞）全过。
+- 新增用例：协议基址映射与网关 `base_url` 解析、官方域名限制、gzip 往返与不可压缩输入、三种协议的 usage 扩展字段解析、计量聚合与线协议往返、套餐感知的默认集合与排序、配置默认值与校验。
+- 实时失败用例：`tests/go-doc-url.spec.ts` 中两个外部文档 URL 的 200 检查在本机 Node `fetch` 上 `ECONNRESET`（同期 `curl` 访问 GitHub raw 返回 200）；该文件里基于文档表的解析用例通过。
+
 ## [0.5.3] - 2026-12-22
 
 跟进 DSH `0.3.0-rc.4`。宿主接口零改动，这一跳只更新开发依赖、锁文件与文档。

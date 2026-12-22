@@ -17,6 +17,7 @@ import type { RetryPolicyConfig } from '@deepseek-ai/dsh-llm'
 import { MAX_TIMER_DELAY_MS } from '@deepseek-ai/dsh-timeout'
 import z from '@deepseek-ai/schemastery'
 import { DEFAULT_BASE_URL } from './catalog/constants.ts'
+import type { GoPlan } from './go-limits.ts'
 import {
   DEFAULT_KEEP_ALIVE_TIMEOUT_MS,
   DEFAULT_KEEP_ALIVE_TIMEOUT_SECONDS,
@@ -116,6 +117,10 @@ export interface OpencodeGoConfig {
    * The escape hatch for a model whose family rule guessed wrong.
    */
   modelProtocols: Record<string, string>
+  /** Go subscription tier whose live per-model allowance is displayed and ranked. */
+  goPlan: GoPlan
+  /** Compress inference request bodies with gzip on official OpenCode HTTPS endpoints. */
+  requestGzip: boolean
   /**
    * Whether the request log records anything at all. Off by default: one
    * call and one boolean per request, plus a bounded ring, only when on.
@@ -168,6 +173,8 @@ const fields = {
     maxTokens: z.union([z.const(null), z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER)]),
   })])).default({}),
   modelProtocols: z.dict(z.string()).default({}),
+  goPlan: z.union([z.const('go'), z.const('go-plus'), z.const('go-teams')]).default('go'),
+  requestGzip: z.boolean().default(true),
   // Off by default: the log is a troubleshooting tool, and an unasked
   // sidebar entry plus a conversation tab is the wrong first impression.
   // On, recording costs one call and one boolean per request plus a bounded

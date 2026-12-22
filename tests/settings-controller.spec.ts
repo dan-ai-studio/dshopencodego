@@ -269,6 +269,22 @@ describe('settings controller', () => {
     expect(test.writes).toEqual([{ field: 'requestLogMaxEntries', value: 100 }])
   })
 
+  it('writes the Go plan and the gzip switch, defaults go-plan to Go', async () => {
+    const test = harness()
+    const controller = new SectionController(test.services)
+    await settle()
+    expect(controller.snapshot().settings).toMatchObject({ goPlan: 'go', requestGzip: true })
+    await controller.setGoPlan('go-plus')
+    await controller.setRequestGzip(false)
+    expect(test.writes).toEqual([
+      { field: 'goPlan', value: 'go-plus' },
+      { field: 'requestGzip', value: false },
+    ])
+    expect(controller.snapshot().settings).toMatchObject({ goPlan: 'go-plus', requestGzip: false })
+    await controller.setGoPlan('nonsense' as never)
+    expect(test.writes).toHaveLength(2)
+  })
+
   it('stays read-only when there is no settings surface', async () => {
     const test = harness({ withScope: false })
     const controller = new SectionController(test.services)

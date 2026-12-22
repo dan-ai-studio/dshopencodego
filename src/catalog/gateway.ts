@@ -16,7 +16,7 @@ import { MODEL_LISTING_MAX_BYTES, METADATA_FETCH_TIMEOUT_MS } from './constants.
 import { readBoundedJson } from './json-response.ts'
 import { protocolOfNpm } from './protocol.ts'
 import type { WireProtocol } from './protocol.ts'
-import type { GoQuota } from '../go-limits.ts'
+import type { GoAllowance, GoPlan, GoQuota } from '../go-limits.ts'
 
 /** Read the ids out of a model-listing body. */
 export function readModelIds(body: unknown): readonly string[] {
@@ -74,12 +74,58 @@ export function readGatewayProtocols(body: unknown): ReadonlyMap<string, WirePro
 }
 
 /**
+ * Read the canonical inference base URL each advertised protocol declares.
+ *
+ * Since the protocol-specific endpoint split, a Go listing carries entries
+ * such as `api["chat-completions"].base_url =
+ * "https://opencode.ai/inference/go/openai/v1"`. The catalog/usage base URL
+ * stays `.../go/v1`; only inference moves to these bases. Rows without a
+ * usable URL are simply absent so older listings keep using the configured
+ * gateway base.
+ */
+export function readGatewayBaseURLs(
+  body: unknown,
+): ReadonlyMap<string, ReadonlyMap<WireProtocol, string>> {
+  const result = new Map<string, Map<WireProtocol, string>>()
+  const data = (body as { data?: unknown } | null)?.data
+  if (!Array.isArray(data)) return result
+  const byKey: Readonly<Record<string, WireProtocol>> = {
+    'chat-completions': 'openai-completions',
+    'responses': 'openai-responses',
+    'messages': 'anthropic-messages',
+  }
+  for (const entry of data) {
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) continue
+    const id = (entry as { id?: unknown }).id
+    const api = (entry as { api?: unknown }).api
+    if (typeof id !== 'string' || id.length === 0 || api === null || typeof api !== 'object' || Array.isArray(api)) continue
+    for (const [key, raw] of Object.entries(api as Record<string, unknown>)) {
+      if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) continue
+      const detail = raw as { base_url?: unknown; sdk?: { aisdk?: unknown } }
+      const protocol = protocolOfNpm(detail.sdk?.aisdk) ?? byKey[key]
+      if (protocol === undefined || typeof detail.base_url !== 'string') continue
+      let url: URL
+      try {
+        url = new URL(detail.base_url)
+      } catch {
+        continue
+      }
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') continue
+      const existing = result.get(id) ?? new Map<WireProtocol, string>()
+      if (!existing.has(protocol)) existing.set(protocol, detail.base_url.replace(/\/+$/, ''))
+      result.set(id, existing)
+    }
+  }
+  return result
+}
+
+/**
  * Read the Go-tier monthly allowances the gateway declares.
  *
- * Each model's `go.monthly_usage.go` is the Go-tier allowance in USD. A `null`
- * usage (free models) means no monetary limit — `unlimited`. Models that carry
- * no `go` block at all are absent from the result: the frozen seed answers for
- * them. A malformed amount names no allowance rather than failing the listing.
+ * Each model's `go.monthly_usage` carries `go`, `go-plus` and `go-teams`
+ * allowances in USD. A `null` usage (free models) means no monetary limit —
+ * `unlimited`. Models without a usable Go value are absent: the frozen seed
+ * answers for them. Malformed amounts are ignored individually.
  * @param body - a model-listing body already known to have a `data` array.
  * @returns Go-tier allowance by model id.
  */
@@ -99,8 +145,17 @@ export function readGatewayQuotas(body: unknown): ReadonlyMap<string, GoQuota> {
       continue
     }
     if (usage === undefined || typeof usage !== 'object' || Array.isArray(usage)) continue
-    const amount = (usage as { go?: unknown }).go
-    if (typeof amount === 'number' && Number.isFinite(amount)) quotas.set(id, { monthlyUsd: amount })
+    const raw = usage as Record<string, unknown>
+    const byPlan: Partial<Record<GoPlan, GoAllowance>> = {}
+    for (const plan of ['go', 'go-plus', 'go-teams'] as const) {
+      const amount = raw[plan]
+      if (typeof amount === 'number' && Number.isFinite(amount)) byPlan[plan] = amount
+    }
+    if (byPlan.go === undefined) continue
+    quotas.set(id, {
+      monthlyUsd: byPlan.go,
+      ...byPlan['go-plus'] === undefined && byPlan['go-teams'] === undefined ? {} : { byPlan },
+    })
   }
   return quotas
 }
@@ -109,6 +164,7 @@ export function readGatewayQuotas(body: unknown): ReadonlyMap<string, GoQuota> {
 export interface ModelListing {
   readonly ids: readonly string[]
   readonly protocols: ReadonlyMap<string, WireProtocol>
+  readonly baseURLs: ReadonlyMap<string, ReadonlyMap<WireProtocol, string>>
   readonly quotas: ReadonlyMap<string, GoQuota>
 }
 
@@ -116,7 +172,12 @@ export interface ModelListing {
 export function readModelListing(body: unknown): ModelListing {
   // readModelIds throws on a body with no data array; keep that failure mode.
   const ids = readModelIds(body)
-  return { ids, protocols: readGatewayProtocols(body), quotas: readGatewayQuotas(body) }
+  return {
+    ids,
+    protocols: readGatewayProtocols(body),
+    baseURLs: readGatewayBaseURLs(body),
+    quotas: readGatewayQuotas(body),
+  }
 }
 
 /**

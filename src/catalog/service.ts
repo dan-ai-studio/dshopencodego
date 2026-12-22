@@ -19,6 +19,7 @@ import type { OpencodeGoCatalog, CatalogSnapshot } from './index.ts'
 import { catalogReading } from './reading.ts'
 import type { CatalogReading } from './reading.ts'
 import { unadvertisedVisibilityIds } from '../models.ts'
+import type { GoPlan } from '../go-limits.ts'
 
 /** Host inputs for the catalog service. */
 interface CatalogServiceOptions {
@@ -26,6 +27,8 @@ interface CatalogServiceOptions {
   readonly catalog: () => OpencodeGoCatalog
   /** Current per-model visibility switches. */
   readonly visibility: () => Readonly<Record<string, boolean>>
+  /** Current Go subscription tier used for allowances and default ranking. */
+  readonly goPlan?: () => GoPlan
   /**
    * Report configured visibility switches the gateway does not advertise,
    * once per distinct set.
@@ -60,12 +63,15 @@ export class OpencodeGoCatalogService extends TypertRemoteService {
       const snapshot = await catalog.snapshot(force)
       const failure = snapshot.listingFailure
       const visibility = this.options.visibility()
+      const plan = this.options.goPlan?.() ?? 'go'
       const reading = catalogReading(
         snapshot,
         visibility,
         failure === undefined
           ? undefined
           : failure instanceof LlmError || failure instanceof Error ? failure.message : String(failure),
+        undefined,
+        plan,
       )
       this.reportUnadvertised(snapshot, visibility)
       return reading

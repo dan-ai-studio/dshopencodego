@@ -48,7 +48,7 @@ import { fetchModelListing, type ModelListing } from './gateway.ts'
 import { fetchGoDocument, GO_DOC_URLS } from './go-doc.ts'
 import type { GoDoc } from './go-doc.ts'
 import { readBoundedJson } from './json-response.ts'
-import { readOnlineMetadata, toPiModel } from './metadata.ts'
+import { modelBaseURL, readOnlineMetadata, toPiModel } from './metadata.ts'
 import type { ModelDefaults, ModelFacts } from './metadata.ts'
 import { readFactsCache, writeFactsCache } from './metadata-cache.ts'
 import { parseSnapshotFile, readSnapshotCache, writeSnapshotCache } from './snapshot-cache.ts'
@@ -58,7 +58,7 @@ import type { WireProtocol } from './protocol.ts'
 import type { GoQuota } from '../go-limits.ts'
 
 export { PROVIDER_ID, DISPLAY_NAME, DEFAULT_BASE_URL, CONSOLE_BASE_URL, MAX_CATALOG_STALENESS_MS } from './constants.ts'
-export { readModelIds, readGatewayProtocols, readModelListing, fetchModelIds, fetchModelListing } from './gateway.ts'
+export { readModelIds, readGatewayProtocols, readGatewayBaseURLs, readModelListing, fetchModelIds, fetchModelListing } from './gateway.ts'
 export type { ModelListing } from './gateway.ts'
 export { readOnlineMetadata, toPiModel, modelBaseURL } from './metadata.ts'
 export type { ModelFacts, OnlineMetadata, ModelDefaults } from './metadata.ts'
@@ -198,13 +198,13 @@ function builtinModels(baseURL: string): Map<string, Model<Api>> {
   return new Map((Object.values(OPENCODE_GO_MODELS) as Model<Api>[]).map(model => [model.id, {
     ...model,
     provider: PROVIDER_ID,
-    baseUrl: modelBaseURLFor(model.api as string, baseURL),
+    baseUrl: modelBaseURLFor(model.api as string, baseURL, model.baseUrl),
   }]))
 }
 
-function modelBaseURLFor(api: string, baseURL: string): string {
-  const base = baseURL.replace(/\/+$/, '')
-  return api === 'anthropic-messages' ? base.replace(/\/v1$/, '') : base
+function modelBaseURLFor(api: string, baseURL: string, advertised?: string): string {
+  const wire = asWireProtocol(api)
+  return wire === undefined ? baseURL.replace(/\/+$/, '') : modelBaseURL(wire, baseURL, advertised)
 }
 
 /** The adapter resolves and passes the credential for every request. */
@@ -215,19 +215,6 @@ function harnessApiKeyAuth(): Provider['auth'] {
       resolve: () => Promise.resolve({ auth: {}, source: 'OpenCode Go API key' }),
     },
   }
-}
-
-/**
- * The installed catalog's protocol, when this plugin cannot serve it.
- *
- * `Model<Api>['api']` is pi-ai's wider union; this plugin mounts exactly the
- * three in `WIRE_PROTOCOLS`. The check exists because the catalog is wider
- * than the plugin and grows on its own release cadence.
- * @param api - the raw `api` string the installed catalog states.
- * @returns the unusable protocol, or undefined when there is nothing to refuse.
- */
-function unsupportedBuiltinApi(api: string | undefined): string | undefined {
-  return api === undefined || asWireProtocol(api) !== undefined ? undefined : api
 }
 
 function buildProvider(baseURL: string, models: readonly Model<Api>[]): Provider {
@@ -651,6 +638,7 @@ export class OpencodeGoCatalog {
       degradations,
       fromCache ? this.cachedAt : undefined,
       listing.value.protocols,
+      listing.value.baseURLs,
     )
     // Remember the catalog as it stands, so the next process can serve it
     // without asking the network anything.
@@ -671,6 +659,7 @@ export class OpencodeGoCatalog {
     degradations: readonly CatalogDegradation[] = [],
     factsCachedAt?: number,
     gatewayProtocols: ReadonlyMap<string, WireProtocol> = new Map(),
+    gatewayBaseURLs: ReadonlyMap<string, ReadonlyMap<WireProtocol, string>> = new Map(),
   ): CatalogSnapshot {
     // Both the gateway's `recommended_api` and the docs endpoint table are
     // provider-authored, but a stale table must not overrule a newer live or
@@ -687,7 +676,8 @@ export class OpencodeGoCatalog {
         // a model the document names is not left carrying the online answer.
         // `withDocumentedProtocol` never touches a builtin entry, so the wire
         // quirks the adapter relies on stay intact.
-        facts.set(id, this.withDocumentedProtocol(parsed, gatewayProtocols, documentProtocols))
+        const resolved = this.withDocumentedProtocol(parsed, gatewayProtocols, documentProtocols)
+        facts.set(id, this.withGatewayBaseURL(resolved, gatewayBaseURLs))
         continue
       }
       const reason = online?.errors.get(id)
@@ -697,23 +687,18 @@ export class OpencodeGoCatalog {
         unavailable.set(id, reason)
         continue
       }
-      // The installed catalog may name a protocol this plugin cannot mount.
-      // pi-ai 1.3.0 labels `gemini-4-argon-contributor` as
-      // `google-generative-ai`, which `buildProvider` has no entry for, and
-      // the string used to reach the model list through an unchecked cast.
-      // Listing it as usable would defer the failure to the first stream —
-      // the one outcome this plugin refuses to ship — so it is refused here,
-      // exactly like a malformed record.
-      const unsupported = unsupportedBuiltinApi(builtin.get(id)?.api)
-      if (unsupported !== undefined) {
-        unavailable.set(id, `its wire protocol "${unsupported}" is not implemented by this plugin`)
-        continue
-      }
+      // Native Gemini/Interactions is not mounted here, but the gateway
+      // translates every text model to its OpenAI/Anthropic front doors. Use
+      // that compatible Chat Completions route rather than hiding the model.
+      const inferred = this.inferredFacts(id, builtin)
       // No source describes this id. The gateway's own provider default
       // (`@ai-sdk/openai-compatible`) makes Chat Completions the best available
       // guess, and the route defaults size it; the settings surface marks it as
       // inferred so a wrong guess is visible and overridable.
-      facts.set(id, this.withDocumentedProtocol(this.inferredFacts(id, builtin), gatewayProtocols, documentProtocols))
+      facts.set(id, this.withGatewayBaseURL(
+        this.withDocumentedProtocol(inferred, gatewayProtocols, documentProtocols),
+        gatewayBaseURLs,
+      ))
     }
     if (unavailable.size > 0) {
       this.options.observers?.onUnconfigured?.(
@@ -781,6 +766,15 @@ export class OpencodeGoCatalog {
     return documented === undefined ? facts : { ...facts, api: documented, protocolSource: 'document' }
   }
 
+  /** Attach the live gateway's canonical inference base for the selected wire protocol. */
+  private withGatewayBaseURL(
+    facts: ModelFacts,
+    gatewayBaseURLs: ReadonlyMap<string, ReadonlyMap<WireProtocol, string>>,
+  ): ModelFacts {
+    const base = gatewayBaseURLs.get(facts.id)?.get(facts.api)
+    return base === undefined ? facts : { ...facts, inferenceBaseURL: base }
+  }
+
   /** Facts for an id no source describes, from the ladder and the route defaults. */
   private inferredFacts(id: string, builtin: ReadonlyMap<string, Model<Api>>): ModelFacts {
     const exact = builtin.get(id)
@@ -807,6 +801,7 @@ export class OpencodeGoCatalog {
       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
       deprecated: false,
       releaseDate: undefined,
+      ...builtinApi === undefined || exact?.baseUrl === undefined ? {} : { inferenceBaseURL: exact.baseUrl },
     }
   }
 

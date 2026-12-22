@@ -14,6 +14,7 @@
  */
 
 import type { TokenUsage } from '@deepseek-ai/dsh-llm'
+import type { GatewayTelemetry } from '../gateway-usage.ts'
 
 /** Token counts and call count for one model, or for every model. */
 export interface MeterTotals {
@@ -34,6 +35,16 @@ export interface MeterTotals {
    * positive count; providers that publish no breakdown leave it out.
    */
   readonly reasoningTokens?: number
+  /** Calls whose final gateway event carried `usage.opencode`/`usage.cost`. */
+  readonly gatewayCalls?: number
+  /** Sum of gateway-reported actual charges in USD. Zero is meaningful on Go. */
+  readonly gatewayCostUsd?: number
+  /** Sum of gateway-reported list-price costs in USD. */
+  readonly gatewayListCostUsd?: number
+  /** Sum of gateway-reported allowance consumption in USD. */
+  readonly gatewayAllowanceUsd?: number
+  /** Most recently reported billing source (`go`, `go-plus`, `go-teams`, …). */
+  readonly billingSource?: string
 }
 
 /** One model's share of the since-boot meter. */
@@ -67,7 +78,11 @@ const EMPTY: MeterTotals = {
  * @param usage - the provider's counts for the completed call.
  * @returns the next total.
  */
-function add(totals: MeterTotals, usage: TokenUsage): MeterTotals {
+function sum(previous: number | undefined, next: number | undefined): number | undefined {
+  return next === undefined ? previous : (previous ?? 0) + next
+}
+
+function add(totals: MeterTotals, usage: TokenUsage, telemetry?: GatewayTelemetry): MeterTotals {
   const inputTokens = totals.inputTokens + usage.inputTokens
   const outputTokens = totals.outputTokens + usage.outputTokens
   const cacheReadTokens = totals.cacheReadTokens + (usage.cacheReadTokens ?? 0)
@@ -76,6 +91,12 @@ function add(totals: MeterTotals, usage: TokenUsage): MeterTotals {
   // Never folded into `totalTokens`: the provider already counted these inside
   // its output count (see MeterTotals.reasoningTokens).
   const reasoningTokens = (totals.reasoningTokens ?? 0) + (usage.reasoningTokens ?? 0)
+  const gatewayCalls = totals.gatewayCalls === undefined && telemetry === undefined
+    ? undefined : (totals.gatewayCalls ?? 0) + (telemetry === undefined ? 0 : 1)
+  const gatewayCostUsd = sum(totals.gatewayCostUsd, telemetry?.costUsd)
+  const gatewayListCostUsd = sum(totals.gatewayListCostUsd, telemetry?.listCostUsd)
+  const gatewayAllowanceUsd = sum(totals.gatewayAllowanceUsd, telemetry?.allowanceUsd)
+  const billingSource = telemetry?.billingSource ?? totals.billingSource
   return {
     calls: totals.calls + 1,
     inputTokens,
@@ -87,6 +108,11 @@ function add(totals: MeterTotals, usage: TokenUsage): MeterTotals {
     // used: it is optional, and mixing the two would double-count a cache read.
     totalTokens,
     ...reasoningTokens > 0 ? { reasoningTokens } : {},
+    ...gatewayCalls === undefined ? {} : { gatewayCalls },
+    ...gatewayCostUsd === undefined ? {} : { gatewayCostUsd },
+    ...gatewayListCostUsd === undefined ? {} : { gatewayListCostUsd },
+    ...gatewayAllowanceUsd === undefined ? {} : { gatewayAllowanceUsd },
+    ...billingSource === undefined ? {} : { billingSource },
   }
 }
 
@@ -101,9 +127,9 @@ export class UsageMeter {
    * @param model - the model id the call was made with.
    * @param usage - the provider's own usage for that call.
    */
-  record(model: string, usage: TokenUsage): void {
-    this.totals = add(this.totals, usage)
-    this.byModel.set(model, add(this.byModel.get(model) ?? EMPTY, usage))
+  record(model: string, usage: TokenUsage, telemetry?: GatewayTelemetry): void {
+    this.totals = add(this.totals, usage, telemetry)
+    this.byModel.set(model, add(this.byModel.get(model) ?? EMPTY, usage, telemetry))
   }
 
   /** The current reading, busiest model first. */

@@ -152,9 +152,12 @@ describe('settings catalog reading', () => {
         readDocument: offlineDocument({ 'glm-5.3': { monthlyUsd: 15 } }),
       })
       const reading = catalogReading(await catalog.snapshot(), {})
-      // 网关一手数字既压过文档的 15，也压过种子的 15；只取 Go 档。
+      // 网关一手数字既压过文档的 15，也压过种子的 15；保留三档供套餐切换。
       expect(reading.quotaSource).toBe('gateway')
-      expect(reading.models.find(model => model.id === 'glm-5.3')?.goQuota).toEqual({ monthlyUsd: 42 })
+      expect(reading.models.find(model => model.id === 'glm-5.3')?.goQuota).toEqual({
+        monthlyUsd: 42,
+        byPlan: { go: 42, 'go-plus': 200, 'go-teams': 500 },
+      })
       // 免费模型在网关里是 null，展示为无上限，且没有请求数可供展示。
       expect(reading.models.find(model => model.id === 'beam-free')?.goQuota).toEqual({ monthlyUsd: 'unlimited' })
       expect(JSON.stringify(reading)).not.toContain('monthlyRequests')

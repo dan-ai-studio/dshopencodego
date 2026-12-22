@@ -117,7 +117,7 @@ describe('readGatewayProtocols', () => {
 })
 
 describe('readGatewayQuotas', () => {
-  it('reads only the Go tier from go.monthly_usage, and free models as unlimited', () => {
+  it('reads Go, Go Plus and Go Teams from go.monthly_usage, and free models as unlimited', () => {
     const quotas = readGatewayQuotas({
       data: [
         { id: 'paid', go: { monthly_usage: { go: 42, 'go-plus': 500, 'go-teams': 900 } } },
@@ -127,10 +127,10 @@ describe('readGatewayQuotas', () => {
         { id: 'not-object', go: 'nope' },
       ],
     })
-    // Only the Go figure is kept — the Plus/Teams tiers are not displayed —
-    // and a null usage means no monetary limit, not "no allowance".
+    // The Go figure stays the backward-compatible primary value; all three
+    // live tiers travel together, and null means no monetary limit.
     expect([...quotas]).toEqual([
-      ['paid', { monthlyUsd: 42 }],
+      ['paid', { monthlyUsd: 42, byPlan: { go: 42, 'go-plus': 500, 'go-teams': 900 } }],
       ['free', { monthlyUsd: 'unlimited' }],
     ])
   })

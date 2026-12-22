@@ -19,10 +19,21 @@
 /** The date this seed was transcribed from the provider's page. */
 export const SEED_TRANSCRIBED = '2026-09-25'
 
-/** One model's published Go-tier monthly allowance. */
+/** The three Go subscription tiers whose per-model allowances differ. */
+export const GO_PLANS = ['go', 'go-plus', 'go-teams'] as const
+
+/** One Go subscription tier. */
+export type GoPlan = (typeof GO_PLANS)[number]
+
+/** One allowance figure: USD, or unlimited for a free tier. */
+export type GoAllowance = number | 'unlimited'
+
+/** One model's published Go-tier monthly allowance, plus live per-plan values when available. */
 export interface GoQuota {
   /** Go-tier monthly allowance in USD, or `unlimited` where none is published. */
-  readonly monthlyUsd: number | 'unlimited'
+  readonly monthlyUsd: GoAllowance
+  /** Live gateway amounts for Go, Go Plus and Go Teams. Older sources omit it. */
+  readonly byPlan?: Readonly<Partial<Record<GoPlan, GoAllowance>>>
 }
 
 /**
@@ -78,13 +89,25 @@ export function goQuotaFor(id: string): GoQuota | undefined {
   return Object.hasOwn(SEED_QUOTAS, id) ? SEED_QUOTAS[id] : undefined
 }
 
+/** Whether an arbitrary value names a supported Go subscription tier. */
+export function isGoPlan(value: unknown): value is GoPlan {
+  return typeof value === 'string' && (GO_PLANS as readonly string[]).includes(value)
+}
+
+/** The allowance one plan sees, falling back to the historical Go-only figure. */
+export function allowanceForPlan(quota: GoQuota | undefined, plan: GoPlan = 'go'): GoAllowance | undefined {
+  return quota === undefined ? undefined : quota.byPlan?.[plan] ?? quota.monthlyUsd
+}
+
 /**
  * Rank a quota for "most usable first" ordering: an unlimited (free) model
  * beats any finite allowance, a larger allowance beats a smaller one, and a
  * model with no published allowance sorts last.
  */
-export function monthlyUsdRank(quota: GoQuota | undefined): number {
+export function monthlyUsdRank(quota: GoQuota | undefined, plan: GoPlan = 'go'): number {
   if (quota === undefined) return -1
-  if (quota.monthlyUsd === 'unlimited') return Number.MAX_SAFE_INTEGER
-  return quota.monthlyUsd
+  const amount = allowanceForPlan(quota, plan)
+  if (amount === undefined) return -1
+  if (amount === 'unlimited') return Number.MAX_SAFE_INTEGER
+  return amount
 }

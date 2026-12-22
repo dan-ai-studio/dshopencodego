@@ -12,7 +12,8 @@
 import type { ProtocolSource } from './catalog/protocol.ts'
 import type { InputModality } from './catalog/metadata.ts'
 import type { GoQuota } from './go-limits.ts'
-import { goQuotaFor, monthlyUsdRank } from './go-limits.ts'
+import { allowanceForPlan, goQuotaFor, monthlyUsdRank } from './go-limits.ts'
+import type { GoPlan } from './go-limits.ts'
 
 /** One model as the settings page and the picker describe it. */
 export interface ModelSummary {
@@ -112,20 +113,23 @@ export function isFreeModel(model: Pick<ModelSummary, 'id' | 'name' | 'cost'>): 
  * @returns the ids the default configuration keeps enabled.
  */
 export function recommendedIds(
-  models: readonly Pick<ModelSummary, 'id' | 'name' | 'deprecated' | 'configurationMissing' | 'cost'>[],
+  models: readonly Pick<ModelSummary, 'id' | 'name' | 'deprecated' | 'configurationMissing' | 'cost' | 'goQuota'>[],
+  plan: GoPlan = 'go',
 ): ReadonlySet<string> {
   const eligible = models.filter(model =>
     model.configurationMissing === undefined
     && model.deprecated !== true
     && !isTrainingTier(model))
+  const quotaOf = (model: (typeof eligible)[number]): GoQuota | undefined =>
+    model.goQuota ?? goQuotaFor(model.id)
   const isFree = (model: (typeof eligible)[number]): boolean =>
-    goQuotaFor(model.id)?.monthlyUsd === 'unlimited' || isFreeModel(model)
+    allowanceForPlan(quotaOf(model), plan) === 'unlimited' || isFreeModel(model)
   const enabled = [
     ...eligible.filter(isFree),
     ...eligible
       .filter(model => !isFree(model))
       .toSorted((left, right) =>
-        monthlyUsdRank(goQuotaFor(right.id)) - monthlyUsdRank(goQuotaFor(left.id))
+        monthlyUsdRank(quotaOf(right), plan) - monthlyUsdRank(quotaOf(left), plan)
         || left.id.localeCompare(right.id))
       .slice(0, DEFAULT_ENABLED_COUNT),
   ]

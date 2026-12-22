@@ -537,6 +537,8 @@ function configFor(baseURL: string): OpencodeGoConfig {
     connectTimeoutMs: 10_000,
     modelLimits: {},
     modelProtocols: {},
+    goPlan: 'go',
+    requestGzip: false,
     pinnedAddresses: {},
     requestLogEnabled: true,
     requestLogDebug: false,

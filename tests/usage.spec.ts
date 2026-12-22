@@ -124,7 +124,7 @@ describe('since-boot meter', () => {
     const config: OpencodeGoConfig = {
       enabled: true, modelVisibility: {}, apiKeyEnv: 'OPENCODE_GO_API_KEY', baseURL: server.baseURL,
       refreshMinutes: 60, streamIdleTimeoutMs: 30_000, keepAliveTimeoutMs: 600_000, connectTimeoutMs: 10_000,
-      modelLimits: {}, modelProtocols: {},
+      modelLimits: {}, modelProtocols: {}, goPlan: 'go', requestGzip: false,
       pinnedAddresses: {}, requestLogEnabled: false, requestLogDebug: false, requestLogMaxEntries: 200,
     }
     try {

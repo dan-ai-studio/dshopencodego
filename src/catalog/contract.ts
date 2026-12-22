@@ -26,7 +26,15 @@ function parseGoQuota(value: unknown): GoQuota {
   if (usd !== 'unlimited' && (typeof usd !== 'number' || !Number.isFinite(usd))) {
     throw new Error('invalid go quota monthlyUsd')
   }
-  return { monthlyUsd: usd as number | 'unlimited' }
+  const rawPlans = row['byPlan']
+  const byPlan: Partial<Record<'go' | 'go-plus' | 'go-teams', number | 'unlimited'>> = {}
+  if (rawPlans !== null && typeof rawPlans === 'object' && !Array.isArray(rawPlans)) {
+    for (const plan of ['go', 'go-plus', 'go-teams'] as const) {
+      const entry = (rawPlans as Record<string, unknown>)[plan]
+      if (entry === 'unlimited' || (typeof entry === 'number' && Number.isFinite(entry))) byPlan[plan] = entry
+    }
+  }
+  return { monthlyUsd: usd as number | 'unlimited', ...Object.keys(byPlan).length === 0 ? {} : { byPlan } }
 }
 
 function parseCost(value: unknown): { input: number; output: number; cacheRead?: number; cacheWrite?: number } {

@@ -53,8 +53,12 @@ import type { OpencodeGoConfig, OpencodeGoModelLimits } from './config.ts'
 import { toPiContext, toStreamChunks } from './conversion/index.ts'
 import type { PiImageRequestContext } from './conversion/index.ts'
 import { isModelEnabled, recommendedIds } from './models.ts'
+import { goQuotaFor } from './go-limits.ts'
 import { estimateInputTokens, resolveFittedMaxTokens } from './context-fit.ts'
 import { providerHeaders } from './session-header.ts'
+import { gzipRequestInit, isOfficialOpenCodeHost } from './request-encoding.ts'
+import { observeGatewayTelemetry } from './gateway-usage.ts'
+import type { GatewayTelemetry } from './gateway-usage.ts'
 import { IMAGE_BUDGET } from './image-budget.ts'
 import type { RequestRecorder, RequestSpan } from './request-log/store.ts'
 
@@ -235,7 +239,7 @@ export interface OpencodeGoAdapterOptions {
    * honest source of token counts: the gateway's `/usage` endpoint reports
    * account percentages, not tokens.
    */
-  readonly onUsage?: (detail: { model: string; usage: TokenUsage }) => void
+  readonly onUsage?: (detail: { model: string; usage: TokenUsage; telemetry?: GatewayTelemetry }) => void
   /**
    * Record one request's span. The recorder returns undefined unless the
    * profile enabled the log, so a disabled log costs one call and one
@@ -337,8 +341,13 @@ export class OpencodeGoAdapter extends LlmAdapter {
     const facts = [...snapshot.facts.values()]
     // The same default the settings page marks: without explicit switches the
     // top few by published monthly estimate stay enabled.
-    const recommended = recommendedIds(facts)
-    return facts
+    const plan = config.goPlan ?? 'go'
+    const rows = facts.map((fact) => {
+      const quota = snapshot.gatewayQuotas?.get(fact.id) ?? snapshot.documentQuotas?.get(fact.id) ?? goQuotaFor(fact.id)
+      return { ...fact, ...quota === undefined ? {} : { goQuota: quota } }
+    })
+    const recommended = recommendedIds(rows, plan)
+    return rows
       .map(fact => ({ ...fact, recommended: recommended.has(fact.id) }))
       .filter(fact => isModelEnabled(fact, config.modelVisibility))
       .map(fact => ({
@@ -641,23 +650,24 @@ export class OpencodeGoAdapter extends LlmAdapter {
     // The wire headers for this request. The span took its allowlisted copy
     // at open time; this is the object actually sent.
     const headers = providerHeaders(options.sessionId === undefined ? undefined : String(options.sessionId))
-    // The fetch one request goes through. Without a span this is the
-    // factory's own fetch, untouched: a disabled log reads exactly as
-    // before. With a span the wrapper records the wire request line, the
-    // response status, and the request body size — and nothing else. Bodies
-    // are measured, never read: only a byte length travels back.
+    // The fetch one request goes through. The wrapper adds optional gzip,
+    // records the wire facts when a span exists, and passively clones a
+    // successful response so gateway-reported cost/allowance fields can be
+    // read without changing the stream pi-ai consumes.
     const fetchFactory = this.options.fetch
-    const requestFetch = span === undefined || fetchFactory === undefined
-      ? fetchFactory
-      : () => {
-        const base = fetchFactory()
-        return (async (input: Parameters<typeof fetch>[0], init?: RequestInit): Promise<Response> => {
-          const response = await base(input, init)
-          span.request(typeof init?.method === 'string' ? init.method : 'POST', requestUrl(input), bodyBytes(init?.body))
-          span.status(response.status)
-          return response
-        }) as typeof fetch
-      }
+    const gzip = config.requestGzip !== false && isOfficialOpenCodeHost(config.baseURL)
+    let telemetryPromise: Promise<GatewayTelemetry | undefined> | undefined
+    const requestFetch = (): typeof fetch => {
+      const base = fetchFactory === undefined ? globalThis.fetch : fetchFactory()
+      return (async (input: Parameters<typeof fetch>[0], init?: RequestInit): Promise<Response> => {
+        const wire = gzip ? await gzipRequestInit(init) : init
+        const response = await base(input, wire)
+        span?.request(typeof wire?.method === 'string' ? wire.method : 'POST', requestUrl(input), bodyBytes(wire?.body))
+        span?.status(response.status)
+        if (response.ok) telemetryPromise = observeGatewayTelemetry(response)
+        return response
+      }) as typeof fetch
+    }
 
     try {
       if (containsImage && !model.input.includes('image')) {
@@ -712,7 +722,7 @@ export class OpencodeGoAdapter extends LlmAdapter {
         // honours the gateway's pin — and through the system's own resolution
         // when the pinned address turns out to be gone. Invoked once per
         // request, exactly as the factory was before.
-        ...requestFetch === undefined ? {} : { fetch: requestFetch() },
+        fetch: requestFetch(),
         // The agent recovery layer owns visible attempts; one adapter call is
         // one SDK attempt.
         maxRetries: 0,
@@ -739,6 +749,7 @@ export class OpencodeGoAdapter extends LlmAdapter {
           }
           if (result.value.type === 'usage') {
             pendingUsage = result.value.usage
+            const telemetry = telemetryPromise === undefined ? undefined : await telemetryPromise
             this.options.onUsage?.({
               model: options.model,
               usage: {
@@ -749,6 +760,7 @@ export class OpencodeGoAdapter extends LlmAdapter {
                   ? {}
                   : { reasoningTokens: reportedReasoning },
               },
+              ...telemetry === undefined ? {} : { telemetry },
             })
           } else if (result.value.type === 'finish') {
             // The usage chunk always precedes the finish chunk, so the span

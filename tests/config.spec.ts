@@ -70,6 +70,15 @@ describe('PlainConfig', () => {
     expect(config.keepAliveTimeoutMs).toBe(DEFAULT_KEEP_ALIVE_TIMEOUT_MS)
     expect(config.modelLimits).toEqual({})
     expect(config.modelProtocols).toEqual({})
+    expect(config.goPlan).toBe('go')
+    expect(config.requestGzip).toBe(true)
+  })
+
+  it('accepts every Go tier and refuses an unknown one', () => {
+    for (const plan of ['go', 'go-plus', 'go-teams'] as const) {
+      expect(PlainConfig({ goPlan: plan }).goPlan).toBe(plan)
+    }
+    expect(() => PlainConfig({ goPlan: 'go-ultra' } as never)).toThrow()
   })
 
   it('keeps a configured idle time and refuses one out of range', () => {
@@ -130,9 +139,8 @@ describe('PlainConfig', () => {
     expect(PlainConfig({ requestLogMaxEntries: MAX_REQUEST_LOG_MAX_ENTRIES }).requestLogMaxEntries)
       .toBe(MAX_REQUEST_LOG_MAX_ENTRIES)
     expect(PlainConfig({ requestLogEnabled: true, requestLogDebug: true }).requestLogEnabled).toBe(true)
-    // A stale key from a removed feature (e.g. requestGzip after the gzip
-    // revert) must be ignored, not fatal: profiles outlive features.
-    expect(() => PlainConfig({ requestGzip: false } as never)).not.toThrow()
+    // `requestGzip` is a live switch again: it round-trips as a boolean.
+    expect(PlainConfig({ requestGzip: false }).requestGzip).toBe(false)
   })
 
   it('refuses a request-log retention outside its bound', () => {

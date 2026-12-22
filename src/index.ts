@@ -235,7 +235,7 @@ export function apply(ctx: Context, raw?: unknown): void {
     onReplayDegrade: (reason) => {
       ctx.logger.warn(`dshopencodego: unusable replay state on assistant history; sending provider-neutral content (${reason})`)
     },
-    onUsage: ({ model, usage }) => { meter.record(model, usage) },
+    onUsage: ({ model, usage, telemetry }) => { meter.record(model, usage, telemetry) },
     requestLog,
   })
 
@@ -260,6 +260,7 @@ export function apply(ctx: Context, raw?: unknown): void {
   ctx.plugin(OpencodeGoCatalogService, {
     catalog: () => adapter.catalogOf(current()),
     visibility: () => current().modelVisibility,
+    goPlan: () => current().goPlan ?? 'go',
     onUnadvertised: (ids) => {
       // A switch for an id the gateway does not advertise is silently inert:
       // unlike `onUnconfigured` (listed, but unbuildable) nothing else reports
