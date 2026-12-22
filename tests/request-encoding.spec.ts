@@ -1,6 +1,6 @@
 import { gunzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
-import { GZIP_MIN_BYTES, gzipRequestInit, isOfficialOpenCodeHost } from '../src/request-encoding.ts'
+import { GZIP_FAST_LEVEL_BYTES, GZIP_MIN_BYTES, gzipRequestInit, isOfficialOpenCodeHost } from '../src/request-encoding.ts'
 
 describe('isOfficialOpenCodeHost', () => {
   it('accepts only HTTPS OpenCode hosts', () => {
@@ -37,5 +37,12 @@ describe('gzipRequestInit', () => {
     const stream = new ReadableStream({ start(controller) { controller.enqueue(new Uint8Array(GZIP_MIN_BYTES)); controller.close() } })
     const streaming = { method: 'POST', body: stream, duplex: 'half' } as RequestInit
     expect(await gzipRequestInit(streaming)).toBe(streaming)
+  })
+
+  it('still round-trips a body past the fast-level threshold', async () => {
+    // Repetitive text: the level only changes CPU and ratio, never content.
+    const body = 'a'.repeat(GZIP_FAST_LEVEL_BYTES + 1)
+    const init = await gzipRequestInit({ method: 'POST', body })
+    expect(gunzipSync(init?.body as Uint8Array).toString('utf8')).toBe(body)
   })
 })

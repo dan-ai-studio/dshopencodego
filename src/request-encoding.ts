@@ -17,6 +17,16 @@ const compress = promisify(gzip)
 /** Minimum body size worth the gzip framing overhead. */
 export const GZIP_MIN_BYTES = 1024
 
+/**
+ * Above this size gzip runs at its fastest level.
+ *
+ * Compression for a multi-megabyte turn is bandwidth, not ratio: the default
+ * level spends far more CPU for a few percent, and OpenCode makes the same
+ * trade (level 1 past 2 MiB) so large multimodal payloads do not stall
+ * concurrent work.
+ */
+export const GZIP_FAST_LEVEL_BYTES = 2 * 1024 * 1024
+
 /** Whether a configured gateway belongs to OpenCode's official HTTPS hosts. */
 export function isOfficialOpenCodeHost(baseURL: string): boolean {
   let url: URL
@@ -49,7 +59,7 @@ export async function gzipRequestInit(init: RequestInit | undefined): Promise<Re
   const raw = bodyBuffer(init.body)
   if (raw === undefined || raw.byteLength < GZIP_MIN_BYTES) return init
   try {
-    const packed = await compress(raw)
+    const packed = await compress(raw, raw.byteLength > GZIP_FAST_LEVEL_BYTES ? { level: 1 } : {})
     headers.set('content-encoding', 'gzip')
     headers.delete('content-length')
     return { ...init, headers, body: packed }

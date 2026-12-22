@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
   extractGatewayTelemetry,
+  MAX_PLAIN_BODY_CHARS,
+  MAX_SSE_EVENT_CHARS,
+  MAX_SSE_LINE_CHARS,
   observeGatewayTelemetry,
   parseGatewayTelemetryValue,
   readGatewayTelemetry,
@@ -69,6 +72,64 @@ describe('gateway telemetry parsing', () => {
     const observed = observeGatewayTelemetry(Response.json(OPENCODE))
     expect(observed).toBeDefined()
     await expect(observed).resolves.toMatchObject({ allowanceUsd: 0.011 })
+  })
+
+  it('joins multi-line data fields and strips a leading BOM', async () => {
+    const payload = JSON.stringify({ usage: OPENCODE.usage }, null, 2)
+    // One `data:` line per JSON line: the event payload is the lines joined
+    // back with a newline, which is exactly what a pretty-printed body does.
+    const body = `\uFEFF${payload.split('\n').map(line => `data: ${line}`).join('\n')}\n\n`
+    await expect(readGatewayTelemetry(new Response(body, {
+      headers: { 'content-type': 'text/event-stream' },
+    }))).resolves.toMatchObject({ allowanceUsd: 0.011 })
+  })
+
+  it('handles CRLF and UTF-8 split across chunks, and ignores comments', async () => {
+    const payload = `data: ${JSON.stringify({ usage: { cost: 0, opencode: { allowance: 0.5, billing_source: 'go' } } })}`
+    const text = `: keep-alive\r\n\r\n${payload}\r\n\r\n`
+    const bytes = new TextEncoder().encode(text)
+    const chunks: Uint8Array[] = []
+    // One byte per chunk: every CRLF pair and multi-byte sequence is split.
+    for (const byte of bytes) chunks.push(Uint8Array.of(byte))
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        for (const chunk of chunks) controller.enqueue(chunk)
+        controller.close()
+      },
+    })
+    await expect(readGatewayTelemetry(new Response(stream, {
+      headers: { 'content-type': 'text/event-stream; charset=utf-8' },
+    }))).resolves.toEqual({ costUsd: 0, allowanceUsd: 0.5, billingSource: 'go' })
+  })
+
+  it('stays bounded on an oversized line, event, or plain body', async () => {
+    const hugeLine = `data: ${'x'.repeat(MAX_SSE_LINE_CHARS + 10)}\n\n`
+    const good = `data: ${JSON.stringify({ usage: OPENCODE.usage })}\n\n`
+    await expect(readGatewayTelemetry(new Response(hugeLine + good, {
+      headers: { 'content-type': 'text/event-stream' },
+    }))).resolves.toMatchObject({ allowanceUsd: 0.011 })
+    const hugeEvent = `${'data: x\n'.repeat(Math.ceil(MAX_SSE_EVENT_CHARS / 7) + 2)}\n`
+    await expect(readGatewayTelemetry(new Response(hugeEvent, {
+      headers: { 'content-type': 'text/event-stream' },
+    }))).resolves.toBeUndefined()
+    const hugePlain = 'y'.repeat(MAX_PLAIN_BODY_CHARS + 1)
+    await expect(readGatewayTelemetry(new Response(hugePlain, {
+      headers: { 'content-type': 'application/json' },
+    }))).resolves.toBeUndefined()
+  })
+
+  it('classifies an unlabelled body by its first bytes', async () => {
+    const sseBody = `data: ${JSON.stringify({ usage: OPENCODE.usage })}\n\n`
+    // No content type at all: the frame prefix says SSE.
+    await expect(readGatewayTelemetry(new Response(sseBody)))
+      .resolves.toMatchObject({ allowanceUsd: 0.011 })
+    // Octet-stream with an SSE payload (a proxy rewrote the type).
+    await expect(readGatewayTelemetry(new Response(sseBody, {
+      headers: { 'content-type': 'application/octet-stream' },
+    }))).resolves.toMatchObject({ allowanceUsd: 0.011 })
+    // No content type and a JSON body: read as one plain document.
+    await expect(readGatewayTelemetry(new Response(JSON.stringify(OPENCODE))))
+      .resolves.toMatchObject({ billingSource: 'go-plus' })
   })
 })
 
