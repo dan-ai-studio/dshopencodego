@@ -11,6 +11,7 @@ import { providerHeaders, opencodeSessionValue, SESSION_AFFINITY_HEADER, SESSION
 import { classifyPiAiError, mapStopReason, mapUsage } from '../src/conversion/stream.ts'
 import { toPiAssistant, toPiReplayState } from '../src/conversion/replay.ts'
 import { isModelEnabled, sortModels } from '../src/models.ts'
+import { testConfig as configFor } from './helpers/config.ts'
 import type { OpencodeGoConfig } from '../src/config.ts'
 import type { GenerateOptions, Message, StreamChunk } from '@deepseek-ai/dsh-llm'
 import { offlineDocument, startMockGateway, stubModelsDev, modelsDevDocument } from './mock-gateway.ts'
@@ -27,27 +28,6 @@ async function gateway(options?: Parameters<typeof startMockGateway>[0]): Promis
   return started
 }
 
-function configFor(baseURL: string, overrides: Partial<OpencodeGoConfig> = {}): OpencodeGoConfig {
-  return {
-    enabled: true,
-    modelVisibility: {},
-    apiKeyEnv: 'OPENCODE_GO_API_KEY',
-    baseURL,
-    refreshMinutes: 60,
-    streamIdleTimeoutMs: 30_000,
-    keepAliveTimeoutMs: 600_000,
-    connectTimeoutMs: 10_000,
-    modelLimits: {},
-    modelProtocols: {},
-    goPlan: 'go',
-    requestGzip: false,
-    pinnedAddresses: {},
-    requestLogEnabled: false,
-    requestLogDebug: false,
-    requestLogMaxEntries: 200,
-    ...overrides,
-  }
-}
 
 /** A catalog document covering one model per protocol. */
 const DOCUMENT = modelsDevDocument({

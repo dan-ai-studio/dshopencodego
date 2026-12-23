@@ -24,7 +24,7 @@ import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
 import { OpencodeGoAdapter } from '../src/adapter.ts'
-import type { OpencodeGoConfig } from '../src/config.ts'
+import { testConfig as configFor } from './helpers/config.ts'
 import { UsageMeter } from '../src/usage/meter.ts'
 import { modelsDevDocument, offlineDocument, stubModelsDev } from './mock-gateway.ts'
 
@@ -128,27 +128,6 @@ const gateways: Array<{ close(): Promise<void> }> = []
 afterEach(async () => {
   await Promise.all(gateways.splice(0).map(gateway => gateway.close()))
 })
-
-function configFor(baseURL: string): OpencodeGoConfig {
-  return {
-    enabled: true,
-    modelVisibility: {},
-    apiKeyEnv: 'OPENCODE_GO_API_KEY',
-    baseURL,
-    refreshMinutes: 60,
-    streamIdleTimeoutMs: 30_000,
-    keepAliveTimeoutMs: 600_000,
-    connectTimeoutMs: 10_000,
-    modelLimits: {},
-    modelProtocols: {},
-    goPlan: 'go',
-    requestGzip: false,
-    pinnedAddresses: {},
-    requestLogEnabled: false,
-    requestLogDebug: false,
-    requestLogMaxEntries: 200,
-  }
-}
 
 /** Drain one call through a fresh meter and return its reading. */
 async function meterAfterCall(baseURL: string, model: string): Promise<ReturnType<UsageMeter['snapshot']>> {

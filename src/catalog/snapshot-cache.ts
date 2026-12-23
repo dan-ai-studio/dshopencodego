@@ -25,8 +25,6 @@
 import { readCacheFileSync, writeCacheFile } from './cache-write.ts'
 import type { GoQuota } from '../go-limits.ts'
 import type { ModelFacts } from './metadata.ts'
-import type { WireProtocol } from './protocol.ts'
-
 /** The cache file inside the plugin's cache directory. */
 const CACHE_FILE = 'catalog-snapshot.json'
 
@@ -40,8 +38,6 @@ export interface SnapshotFile {
   readonly facts: Record<string, ModelFacts>
   /** The provider's allowances, by model id. */
   readonly quotas?: Record<string, GoQuota>
-  /** The provider's protocols, by model id. */
-  readonly protocols?: Record<string, WireProtocol>
   /**
    * The endpoint the snapshot was built against. Disk readings omit it —
    * they were built for the endpoint in force when they were written — but
@@ -57,7 +53,6 @@ export interface SnapshotFile {
 export interface ParsedSnapshotFile {
   readonly facts: ReadonlyMap<string, ModelFacts>
   readonly quotas: ReadonlyMap<string, GoQuota>
-  readonly protocols: ReadonlyMap<string, WireProtocol>
   readonly baseURL: string | undefined
   readonly updatedAt: number
 }
@@ -88,15 +83,9 @@ export function parseSnapshotFile(value: unknown): ParsedSnapshotFile | undefine
     if (quota === null || typeof quota !== 'object') continue
     quotas.set(id, quota as GoQuota)
   }
-  const protocols = new Map<string, WireProtocol>()
-  for (const [id, protocol] of Object.entries(parsed.protocols ?? {})) {
-    if (typeof protocol !== 'string') continue
-    protocols.set(id, protocol as WireProtocol)
-  }
   return {
     facts,
     quotas,
-    protocols,
     baseURL: typeof parsed.baseURL === 'string' ? parsed.baseURL : undefined,
     updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : 0,
   }
@@ -127,20 +116,17 @@ export function readSnapshotCache(cacheDir: string | undefined): ParsedSnapshotF
  * @param cacheDir - the plugin's cache directory.
  * @param facts - the facts the build produced.
  * @param quotas - the provider's allowances.
- * @param protocols - the provider's protocols.
  */
 export function writeSnapshotCache(
   cacheDir: string | undefined,
   facts: ReadonlyMap<string, ModelFacts>,
   quotas: ReadonlyMap<string, GoQuota>,
-  protocols: ReadonlyMap<string, WireProtocol>,
 ): void {
   if (cacheDir === undefined || facts.size === 0) return
   const file: SnapshotFile = {
     version: CACHE_VERSION,
     facts: Object.fromEntries(facts),
     ...quotas.size === 0 ? {} : { quotas: Object.fromEntries(quotas) },
-    ...protocols.size === 0 ? {} : { protocols: Object.fromEntries(protocols) },
     updatedAt: Date.now(),
   }
   // fire-and-forget: a cache that cannot be written costs a cold build, not a request.

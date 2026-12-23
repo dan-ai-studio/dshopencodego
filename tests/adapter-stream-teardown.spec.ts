@@ -36,7 +36,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { LlmError } from '@deepseek-ai/dsh-llm'
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
 import { OpencodeGoAdapter } from '../src/adapter.ts'
-import type { OpencodeGoConfig } from '../src/config.ts'
+import { testConfig } from './helpers/config.ts'
 import { modelsDevDocument, offlineDocument, startMockGateway, stubModelsDev } from './mock-gateway.ts'
 
 /**
@@ -151,25 +151,8 @@ afterEach(async () => {
   await Promise.all(gateways.splice(0).map(gateway => gateway.close()))
 })
 
-function configFor(baseURL: string, streamIdleTimeoutMs: number): OpencodeGoConfig {
-  return {
-    enabled: true,
-    modelVisibility: {},
-    apiKeyEnv: 'OPENCODE_GO_API_KEY',
-    baseURL,
-    refreshMinutes: 60,
-    streamIdleTimeoutMs,
-    keepAliveTimeoutMs: 600_000,
-    connectTimeoutMs: 10_000,
-    modelLimits: {},
-    modelProtocols: {},
-    goPlan: 'go',
-    requestGzip: false,
-    pinnedAddresses: {},
-    requestLogEnabled: false,
-    requestLogDebug: false,
-    requestLogMaxEntries: 200,
-  }
+function configFor(baseURL: string, streamIdleTimeoutMs: number) {
+  return testConfig(baseURL, { streamIdleTimeoutMs })
 }
 
 /** The models.dev record for the one id the stalled gateway advertises. */

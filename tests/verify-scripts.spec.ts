@@ -154,10 +154,16 @@ describe('model-probe.mjs exit codes', () => {
 
   // The P0 this file exists for: before the fix the main path printed FAILED
   // and still exited 0, so a failed probe was recorded as a pass.
-  it('exits 1 when the probe ran and failed', () => {
+  //
+  // One retry: the child builds its own catalog from the network beside the
+  // rest of the suite, and twice it exited without the FAILED line under that
+  // load while passing in isolation and in three consecutive full runs after.
+  // A real regression in the exit-code mapping fails both attempts.
+  it('exits 1 when the probe ran and failed', { retry: 1 }, () => {
     const result = run(PROBE_SCRIPT, [PRICED_MODEL, '--allow-live'])
-    expect(result.stdout).toContain('FAILED')
-    expect(result.status).toBe(1)
+    const detail = `status=${String(result.status)}\nstdout=${result.stdout}\nstderr=${result.stderr}`
+    expect(result.stdout, detail).toContain('FAILED')
+    expect(result.status, detail).toBe(1)
   })
 
   it('parses positionals and flags without treating a flag as a model', () => {

@@ -11,6 +11,7 @@
 import type { RemoteResult, TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol'
 import type { DesktopReading, DesktopRelease } from '../desktop/feed.ts'
 import type { UpdateStatus } from './check.ts'
+import { remoteCodec } from '../remote-codec.ts'
 
 export type { UpdateStatus } from './check.ts'
 export type { DesktopReading, DesktopRelease } from '../desktop/feed.ts'
@@ -95,18 +96,6 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
 }
 
 /** Codec shape accepted by both released and source DSH builds. */
-const codec = (typeSymbol: string, parse: (value: unknown) => unknown): {
-  mode: 'strict'
-  typeSymbol: string
-  schema: { parse: (value: unknown) => unknown }
-  create: () => { parse: (value: unknown) => unknown }
-} => ({
-  mode: 'strict',
-  typeSymbol,
-  schema: { parse },
-  create: () => ({ parse }),
-})
-
 /** Remote methods this package owns, mounted together by the plugin. */
 export const updateRemote: TypertRemoteContribution = {
   package: '@dan-ai-studio/dshopencodego',
@@ -118,7 +107,7 @@ export const updateRemote: TypertRemoteContribution = {
       method: 'readUpdate',
       invocation: { kind: 'direct' },
       parameters: [],
-      result: codec('@dan-ai-studio/dshopencodego#UpdateStatus', parseUpdateStatus),
+    result: remoteCodec('@dan-ai-studio/dshopencodego#UpdateStatus', parseUpdateStatus),
     },
     {
       id: '@dan-ai-studio/dshopencodego#opencodeGoUpdate/refreshUpdate',
@@ -127,7 +116,7 @@ export const updateRemote: TypertRemoteContribution = {
       method: 'refreshUpdate',
       invocation: { kind: 'direct' },
       parameters: [],
-      result: codec('@dan-ai-studio/dshopencodego#UpdateStatus', parseUpdateStatus),
+    result: remoteCodec('@dan-ai-studio/dshopencodego#UpdateStatus', parseUpdateStatus),
     },
     // The desktop download feed rides this namespace rather than one of its
     // own. A separate namespace would need its descriptor listed in both the
@@ -142,7 +131,7 @@ export const updateRemote: TypertRemoteContribution = {
       method: 'readDesktop',
       invocation: { kind: 'direct' },
       parameters: [],
-      result: codec('@dan-ai-studio/dshopencodego#DesktopReading', parseDesktopReading),
+      result: remoteCodec('@dan-ai-studio/dshopencodego#DesktopReading', parseDesktopReading),
     },
     {
       id: '@dan-ai-studio/dshopencodego#opencodeGoUpdate/refreshDesktop',
@@ -151,7 +140,7 @@ export const updateRemote: TypertRemoteContribution = {
       method: 'refreshDesktop',
       invocation: { kind: 'direct' },
       parameters: [],
-      result: codec('@dan-ai-studio/dshopencodego#DesktopReading', parseDesktopReading),
+      result: remoteCodec('@dan-ai-studio/dshopencodego#DesktopReading', parseDesktopReading),
     },
   ],
 }

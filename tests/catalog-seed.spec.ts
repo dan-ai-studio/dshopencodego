@@ -78,7 +78,6 @@ function seedDoc(baseURL: string, ids: readonly string[], updatedAt: number): un
     version: 1,
     baseURL,
     facts: Object.fromEntries(ids.map(id => [id, fact(id)])),
-    protocols: {},
     updatedAt,
   }
 }
@@ -175,7 +174,6 @@ describe('the bundled seed', () => {
       writeFileSync(join(directory, 'catalog-snapshot.json'), JSON.stringify({
         version: 1,
         facts: { 'disk-model': fact('disk-model') },
-        protocols: {},
         updatedAt: diskUpdatedAt,
       }))
       const catalog = catalogFor({
@@ -205,7 +203,6 @@ describe('the bundled seed', () => {
       writeFileSync(join(directory, 'catalog-snapshot.json'), JSON.stringify({
         version: 1,
         facts: { 'old-model': fact('old-model') },
-        protocols: {},
         updatedAt: oldTime,
       }))
       // A seven-day TTL would call this fresh: only the one-day ceiling

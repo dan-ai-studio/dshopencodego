@@ -17,7 +17,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { AttachmentId } from '@deepseek-ai/dsh-attachment'
 import { MessageId } from '@deepseek-ai/dsh-llm'
 import { estimateImageWireBytes, OpencodeGoAdapter } from '../src/adapter.ts'
-import type { OpencodeGoConfig } from '../src/config.ts'
+import { testConfig } from './helpers/config.ts'
 import { parseRequestLogSnapshot } from '../src/request-log/contract.ts'
 import { RequestLog } from '../src/request-log/store.ts'
 import type { RequestLogGates, RequestStart } from '../src/request-log/store.ts'
@@ -525,25 +525,8 @@ describe('image share estimate', () => {
 })
 
 /** A full adapter config; the request-log fields ride along like any other. */
-function configFor(baseURL: string): OpencodeGoConfig {
-  return {
-    enabled: true,
-    modelVisibility: {},
-    apiKeyEnv: 'OPENCODE_GO_API_KEY',
-    baseURL,
-    refreshMinutes: 60,
-    streamIdleTimeoutMs: 30_000,
-    keepAliveTimeoutMs: 600_000,
-    connectTimeoutMs: 10_000,
-    modelLimits: {},
-    modelProtocols: {},
-    goPlan: 'go',
-    requestGzip: false,
-    pinnedAddresses: {},
-    requestLogEnabled: true,
-    requestLogDebug: false,
-    requestLogMaxEntries: 200,
-  }
+function configFor(baseURL: string) {
+  return testConfig(baseURL, { requestLogEnabled: true })
 }
 
 const gateways: MockGateway[] = []

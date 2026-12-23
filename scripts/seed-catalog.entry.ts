@@ -48,7 +48,7 @@ export async function main(outPath: string): Promise<void> {
     const raw = JSON.parse(cached) as Record<string, unknown>
   // Allowances are deliberately not seeded: they change without notice, and
   // a stale allowance misleads where a missing one simply falls back to the
-  // frozen seed. The file keeps facts and protocols only.
+  // frozen seed. The file keeps facts only.
   delete raw.quotas
   const out = { ...raw, baseURL: DEFAULT_BASE_URL }
   const parsed = parseSnapshotFile(out)

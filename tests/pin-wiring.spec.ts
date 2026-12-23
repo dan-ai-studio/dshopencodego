@@ -14,7 +14,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { OpencodeGoAdapter } from '../src/adapter.ts'
 import { OpencodeGoUsageService } from '../src/usage/service.ts'
 import { UsageMeter } from '../src/usage/meter.ts'
-import type { OpencodeGoConfig } from '../src/config.ts'
+import { testConfig as configFor } from './helpers/config.ts'
 import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
 import { offlineDocument, startMockGateway, stubModelsDev, modelsDevDocument } from './mock-gateway.ts'
 import type { MockGateway } from './mock-gateway.ts'
@@ -30,26 +30,6 @@ const DOCUMENT = modelsDevDocument({
 })
 
 /** A configuration for one endpoint. */
-function configFor(baseURL: string): OpencodeGoConfig {
-  return {
-    enabled: true,
-    modelVisibility: {},
-    apiKeyEnv: 'OPENCODE_GO_API_KEY',
-    baseURL,
-    refreshMinutes: 60,
-    streamIdleTimeoutMs: 30_000,
-    keepAliveTimeoutMs: 600_000,
-    connectTimeoutMs: 10_000,
-    modelLimits: {},
-    modelProtocols: {},
-    goPlan: 'go',
-    requestGzip: false,
-    pinnedAddresses: {},
-    requestLogEnabled: false,
-    requestLogDebug: false,
-    requestLogMaxEntries: 200,
-  }
-}
 
 /** A fetch that counts the requests it carried. */
 function countingFetch(calls: { count: number }): typeof fetch {

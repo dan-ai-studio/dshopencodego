@@ -646,7 +646,6 @@ export class OpencodeGoCatalog {
       this.options.cacheDir,
       snapshot.facts,
       this.document?.quotas ?? new Map(),
-      this.document?.protocols ?? new Map(),
     )
     return snapshot
   }

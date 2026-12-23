@@ -12,6 +12,7 @@
 import type { RemoteResult, TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol'
 import type { GoMeter } from './meter.ts'
 import type { GoUsageWindows, UsageWindow } from './windows.ts'
+import { remoteCodec } from '../remote-codec.ts'
 
 export type { GoMeter, MeterModelEntry, MeterTotals } from './meter.ts'
 export type { GoUsageWindows, UsageWindow } from './windows.ts'
@@ -114,18 +115,6 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
 }
 
 /** Codec shape accepted by both released and source DSH builds. */
-const codec = (typeSymbol: string, parse: (value: unknown) => unknown): {
-  mode: 'strict'
-  typeSymbol: string
-  schema: { parse: (value: unknown) => unknown }
-  create: () => { parse: (value: unknown) => unknown }
-} => ({
-  mode: 'strict',
-  typeSymbol,
-  schema: { parse },
-  create: () => ({ parse }),
-})
-
 /** Remote methods this package owns, mounted together by the plugin. */
 export const usageRemote: TypertRemoteContribution = {
   package: '@dan-ai-studio/dshopencodego',
@@ -137,7 +126,7 @@ export const usageRemote: TypertRemoteContribution = {
       method: 'readWindows',
       invocation: { kind: 'direct' },
       parameters: [],
-      result: codec('@dan-ai-studio/dshopencodego#GoUsageWindows', parseUsageWindows),
+    result: remoteCodec('@dan-ai-studio/dshopencodego#GoUsageWindows', parseUsageWindows),
     },
     {
       id: '@dan-ai-studio/dshopencodego#opencodeGoUsage/readMeter',
@@ -146,7 +135,7 @@ export const usageRemote: TypertRemoteContribution = {
       method: 'readMeter',
       invocation: { kind: 'direct' },
       parameters: [],
-      result: codec('@dan-ai-studio/dshopencodego#GoMeter', parseGoMeter),
+    result: remoteCodec('@dan-ai-studio/dshopencodego#GoMeter', parseGoMeter),
     },
   ],
 }

@@ -42,7 +42,8 @@
         "cacheWrite": 0
       },
       "deprecated": false,
-      "releaseDate": "2026-12-14"
+      "releaseDate": "2026-12-14",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
     },
     "deepseek-v4-pro": {
       "id": "deepseek-v4-pro",
@@ -83,7 +84,8 @@
         "cacheWrite": 0
       },
       "deprecated": false,
-      "releaseDate": "2026-04-24"
+      "releaseDate": "2026-04-24",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
     },
     "glm-5.3": {
       "id": "glm-5.3",
@@ -123,7 +125,8 @@
         "cacheWrite": 0
       },
       "deprecated": false,
-      "releaseDate": "2026-08-14"
+      "releaseDate": "2026-08-14",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
     },
     "grok-4.7": {
       "id": "grok-4.7",
@@ -170,89 +173,8 @@
         ]
       },
       "deprecated": false,
-      "releaseDate": "2026-09-21"
-    },
-    "muse-spark-1.2-contributor": {
-      "id": "muse-spark-1.2-contributor",
-      "name": "Muse Spark 1.2 Contributor",
-      "api": "openai-responses",
-      "protocolSource": "builtin",
-      "contextWindow": 1048576,
-      "maxTokens": 131072,
-      "assumedLimits": false,
-      "input": [
-        "text",
-        "image"
-      ],
-      "inputModalities": [
-        "text",
-        "image",
-        "audio",
-        "video",
-        "pdf"
-      ],
-      "reasoning": true,
-      "thinkingLevelMap": {
-        "off": null,
-        "minimal": "minimal",
-        "low": "low",
-        "medium": "medium",
-        "high": "high",
-        "xhigh": "xhigh",
-        "max": null
-      },
-      "compat": {
-        "sessionAffinityFormat": "openai-nosession"
-      },
-      "cost": {
-        "input": 0.1,
-        "output": 0.2,
-        "cacheRead": 0.002,
-        "cacheWrite": 0
-      },
-      "deprecated": false,
-      "releaseDate": "2026-08-05"
-    },
-    "muse-spark-1.3-contributor": {
-      "id": "muse-spark-1.3-contributor",
-      "name": "Muse Spark 1.3 Contributor",
-      "api": "openai-responses",
-      "protocolSource": "builtin",
-      "contextWindow": 1048576,
-      "maxTokens": 131072,
-      "assumedLimits": false,
-      "input": [
-        "text",
-        "image"
-      ],
-      "inputModalities": [
-        "text",
-        "image",
-        "audio",
-        "video",
-        "pdf"
-      ],
-      "reasoning": true,
-      "thinkingLevelMap": {
-        "off": null,
-        "minimal": "minimal",
-        "low": "low",
-        "medium": "medium",
-        "high": "high",
-        "xhigh": "xhigh",
-        "max": null
-      },
-      "compat": {
-        "sessionAffinityFormat": "openai-nosession"
-      },
-      "cost": {
-        "input": 0.1,
-        "output": 0.2,
-        "cacheRead": 0.002,
-        "cacheWrite": 0
-      },
-      "deprecated": false,
-      "releaseDate": "2026-09-02"
+      "releaseDate": "2026-09-21",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
     },
     "glm-5.3-flash": {
       "id": "glm-5.3-flash",
@@ -295,7 +217,8 @@
         "cacheWrite": 0
       },
       "deprecated": false,
-      "releaseDate": "2026-08-26"
+      "releaseDate": "2026-08-26",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
     },
     "gpt-5.6-luna": {
       "id": "gpt-5.6-luna",
@@ -346,7 +269,8 @@
         ]
       },
       "deprecated": false,
-      "releaseDate": "2026-07-09"
+      "releaseDate": "2026-07-09",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
     },
     "gpt-6-luna": {
       "id": "gpt-6-luna",
@@ -397,7 +321,8 @@
         ]
       },
       "deprecated": false,
-      "releaseDate": "2026-09-22"
+      "releaseDate": "2026-09-22",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
     },
     "claude-haiku-5-5": {
       "id": "claude-haiku-5-5",
@@ -447,7 +372,8 @@
         ]
       },
       "deprecated": false,
-      "releaseDate": "2026-10-07"
+      "releaseDate": "2026-10-07",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/anthropic/v1"
     },
     "kimi-k3": {
       "id": "kimi-k3",
@@ -492,7 +418,8 @@
         "cacheWrite": 3
       },
       "deprecated": false,
-      "releaseDate": "2026-07-16"
+      "releaseDate": "2026-07-16",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
     },
     "mimo-v2.6-flash": {
       "id": "mimo-v2.6-flash",
@@ -536,7 +463,8 @@
         "cacheWrite": 0
       },
       "deprecated": false,
-      "releaseDate": "2026-09-22"
+      "releaseDate": "2026-09-22",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
     },
     "mimo-v2.6-pro": {
       "id": "mimo-v2.6-pro",
@@ -580,7 +508,8 @@
         "cacheWrite": 0
       },
       "deprecated": false,
-      "releaseDate": "2026-09-22"
+      "releaseDate": "2026-09-22",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
     },
     "minimax-m3": {
       "id": "minimax-m3",
@@ -626,7 +555,8 @@
         ]
       },
       "deprecated": false,
-      "releaseDate": "2026-06-01"
+      "releaseDate": "2026-06-01",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/anthropic/v1"
     },
     "minimax-m3.1-flash": {
       "id": "minimax-m3.1-flash",
@@ -669,7 +599,8 @@
         "cacheWrite": 0
       },
       "deprecated": false,
-      "releaseDate": "2026-10-19"
+      "releaseDate": "2026-10-19",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
     },
     "qwen3.8-max": {
       "id": "qwen3.8-max",
@@ -706,7 +637,8 @@
         "cacheWrite": 2.5
       },
       "deprecated": false,
-      "releaseDate": "2026-08-03"
+      "releaseDate": "2026-08-03",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/anthropic/v1"
     },
     "qwen3.8-flash": {
       "id": "qwen3.8-flash",
@@ -745,7 +677,8 @@
         "cacheWrite": 0.2
       },
       "deprecated": false,
-      "releaseDate": "2026-08-26"
+      "releaseDate": "2026-08-26",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/anthropic/v1"
     },
     "qwen3.7-plus": {
       "id": "qwen3.7-plus",
@@ -791,7 +724,8 @@
         ]
       },
       "deprecated": false,
-      "releaseDate": "2026-06-02"
+      "releaseDate": "2026-06-02",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/anthropic/v1"
     },
     "kimi-k3.1-pro": {
       "id": "kimi-k3.1-pro",
@@ -836,14 +770,16 @@
         "cacheWrite": 2
       },
       "deprecated": false,
-      "releaseDate": "2026-10-23"
+      "releaseDate": "2026-10-23",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
     },
     "iceman-contributor-free": {
       "id": "iceman-contributor-free",
       "name": "Iceman Contributor Free",
       "api": "openai-completions",
       "protocolSource": "builtin",
-      "contextWindow": 262144,
+      "contextWindow": 1048576,
+      "maxInputTokens": 917504,
       "maxTokens": 131072,
       "assumedLimits": false,
       "input": [
@@ -875,7 +811,8 @@
         "cacheWrite": 0
       },
       "deprecated": false,
-      "releaseDate": "2026-10-24"
+      "releaseDate": "2026-10-24",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
     },
     "gemini-4-argon": {
       "id": "gemini-4-argon",
@@ -961,7 +898,8 @@
         "cacheWrite": 0
       },
       "deprecated": false,
-      "releaseDate": "2026-11-04"
+      "releaseDate": "2026-11-04",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
     },
     "qwen4-max": {
       "id": "qwen4-max",
@@ -998,7 +936,8 @@
         "cacheWrite": 1.875
       },
       "deprecated": false,
-      "releaseDate": "2026-11-16"
+      "releaseDate": "2026-11-16",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/anthropic/v1"
     },
     "longcat-2.5": {
       "id": "longcat-2.5",
@@ -1040,7 +979,8 @@
         "cacheWrite": 0
       },
       "deprecated": false,
-      "releaseDate": "2026-11-02"
+      "releaseDate": "2026-11-02",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
     },
     "step-5": {
       "id": "step-5",
@@ -1084,7 +1024,8 @@
         "cacheWrite": 0
       },
       "deprecated": false,
-      "releaseDate": "2026-12-01"
+      "releaseDate": "2026-12-01",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
     },
     "hy4-flash": {
       "id": "hy4-flash",
@@ -1127,7 +1068,8 @@
         "cacheWrite": 0
       },
       "deprecated": false,
-      "releaseDate": "2026-11-30"
+      "releaseDate": "2026-11-30",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
     },
     "beam-contributor": {
       "id": "beam-contributor",
@@ -1167,7 +1109,8 @@
         "cacheWrite": 0
       },
       "deprecated": false,
-      "releaseDate": "2026-12-01"
+      "releaseDate": "2026-12-01",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
     },
     "glm-5.4": {
       "id": "glm-5.4",
@@ -1210,7 +1153,8 @@
         "cacheWrite": 0
       },
       "deprecated": false,
-      "releaseDate": "2026-12-03"
+      "releaseDate": "2026-12-03",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
     },
     "minimax-m4": {
       "id": "minimax-m4",
@@ -1226,7 +1170,8 @@
       ],
       "inputModalities": [
         "text",
-        "image"
+        "image",
+        "video"
       ],
       "reasoning": true,
       "thinkingLevelMap": {
@@ -1246,7 +1191,8 @@
         "cacheWrite": 0
       },
       "deprecated": false,
-      "releaseDate": "2026-12-03"
+      "releaseDate": "2026-12-03",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/anthropic/v1"
     },
     "subq-savant-1.4-free": {
       "id": "subq-savant-1.4-free",
@@ -1285,11 +1231,12 @@
         "cacheWrite": 0
       },
       "deprecated": false,
-      "releaseDate": "2026-12-06"
+      "releaseDate": "2026-12-06",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
     },
-    "muse-ember-1.1-free": {
-      "id": "muse-ember-1.1-free",
-      "name": "Muse Ember 1.1 Free",
+    "muse-ember-1.1": {
+      "id": "muse-ember-1.1",
+      "name": "Muse Ember 1.1",
       "api": "openai-responses",
       "protocolSource": "builtin",
       "contextWindow": 1048576,
@@ -1319,96 +1266,193 @@
         "sessionAffinityFormat": "openai-nosession"
       },
       "cost": {
-        "input": 0,
-        "output": 0,
-        "cacheRead": 0,
+        "input": 0.07,
+        "output": 0.35,
+        "cacheRead": 0.002,
         "cacheWrite": 0
       },
       "deprecated": false,
-      "releaseDate": "2026-12-09"
+      "releaseDate": "2026-12-16",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
+    },
+    "deepseek-v4.1-flash-fast": {
+      "id": "deepseek-v4.1-flash-fast",
+      "name": "DeepSeek V4.1 Flash 1214 Fast",
+      "api": "openai-completions",
+      "protocolSource": "builtin",
+      "contextWindow": 1000000,
+      "maxTokens": 384000,
+      "assumedLimits": false,
+      "input": [
+        "text",
+        "image"
+      ],
+      "inputModalities": [
+        "text",
+        "image"
+      ],
+      "reasoning": true,
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "compat": {
+        "supportsStore": false,
+        "supportsDeveloperRole": false,
+        "maxTokensField": "max_tokens",
+        "requiresReasoningContentOnAssistantMessages": true,
+        "supportsStrictMode": true,
+        "thinkingFormat": "deepseek"
+      },
+      "cost": {
+        "input": 0.3,
+        "output": 1.2,
+        "cacheRead": 0.006,
+        "cacheWrite": 0
+      },
+      "deprecated": false,
+      "releaseDate": "2026-12-15",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
+    },
+    "glm-5.3-fast": {
+      "id": "glm-5.3-fast",
+      "name": "GLM-5.3 Fast",
+      "api": "openai-completions",
+      "protocolSource": "builtin",
+      "contextWindow": 1000000,
+      "maxTokens": 131072,
+      "assumedLimits": false,
+      "input": [
+        "text"
+      ],
+      "inputModalities": [
+        "text"
+      ],
+      "reasoning": true,
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "compat": {
+        "supportsStore": false,
+        "supportsDeveloperRole": false,
+        "maxTokensField": "max_tokens",
+        "requiresReasoningContentOnAssistantMessages": true,
+        "supportsStrictMode": true
+      },
+      "cost": {
+        "input": 2.8,
+        "output": 8.8,
+        "cacheRead": 0.52,
+        "cacheWrite": 0
+      },
+      "deprecated": false,
+      "releaseDate": "2026-12-20",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
+    },
+    "kimi-k3.1-pro-fast": {
+      "id": "kimi-k3.1-pro-fast",
+      "name": "Kimi K3.1 Pro Fast",
+      "api": "openai-completions",
+      "protocolSource": "builtin",
+      "contextWindow": 1048576,
+      "maxTokens": 1048576,
+      "assumedLimits": false,
+      "input": [
+        "text",
+        "image"
+      ],
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "reasoning": true,
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "compat": {
+        "supportsStore": false,
+        "supportsDeveloperRole": false,
+        "maxTokensField": "max_tokens",
+        "requiresReasoningContentOnAssistantMessages": true,
+        "supportsStrictMode": true,
+        "supportsMidConvoSystemMessages": true,
+        "supportsMidConvoToolAdditions": true
+      },
+      "cost": {
+        "input": 4,
+        "output": 20,
+        "cacheRead": 0.4,
+        "cacheWrite": 4
+      },
+      "deprecated": false,
+      "releaseDate": "2026-12-20",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
+    },
+    "kimi-k3.2-flash": {
+      "id": "kimi-k3.2-flash",
+      "name": "Kimi K3.2 Flash",
+      "api": "openai-completions",
+      "protocolSource": "document",
+      "contextWindow": 1048576,
+      "maxTokens": 1048576,
+      "assumedLimits": false,
+      "input": [
+        "text",
+        "image"
+      ],
+      "inputModalities": [
+        "text",
+        "image",
+        "video"
+      ],
+      "reasoning": true,
+      "thinkingLevelMap": {
+        "off": null,
+        "minimal": null,
+        "low": "low",
+        "medium": null,
+        "high": "high",
+        "xhigh": null,
+        "max": "max"
+      },
+      "compat": {
+        "supportsStore": false,
+        "supportsDeveloperRole": false,
+        "maxTokensField": "max_tokens",
+        "requiresReasoningContentOnAssistantMessages": true,
+        "supportsStrictMode": true,
+        "supportsMidConvoSystemMessages": true,
+        "supportsMidConvoToolAdditions": true
+      },
+      "cost": {
+        "input": 0.3,
+        "output": 1.2,
+        "cacheRead": 0.006,
+        "cacheWrite": 0.3
+      },
+      "deprecated": false,
+      "releaseDate": "2026-12-22",
+      "inferenceBaseURL": "https://opencode.ai/inference/go/openai/v1"
     }
   },
-  "protocols": {
-    "gpt-6.3-astra": "openai-responses",
-    "gpt-6.2-astra": "openai-responses",
-    "gpt-6.2-sol": "openai-responses",
-    "gpt-6-astra": "openai-responses",
-    "gpt-6-sol": "openai-responses",
-    "gpt-6.1-sol": "openai-responses",
-    "gpt-6-luna": "openai-responses",
-    "gpt-5.6-sol": "openai-responses",
-    "gpt-5.6-terra": "openai-responses",
-    "gpt-5.6-luna": "openai-responses",
-    "gpt-5.5": "openai-responses",
-    "gpt-5.5-pro": "openai-responses",
-    "gpt-5.4": "openai-responses",
-    "gpt-5.4-pro": "openai-responses",
-    "gpt-5.4-mini": "openai-responses",
-    "gpt-5.4-nano": "openai-responses",
-    "gpt-5.3-codex": "openai-responses",
-    "gpt-5.3-codex-spark": "openai-responses",
-    "gpt-5.2": "openai-responses",
-    "gpt-5.2-codex": "openai-responses",
-    "gpt-5.1": "openai-responses",
-    "gpt-5.1-codex": "openai-responses",
-    "gpt-5.1-codex-max": "openai-responses",
-    "gpt-5.1-codex-mini": "openai-responses",
-    "gpt-5": "openai-responses",
-    "gpt-5-codex": "openai-responses",
-    "gpt-5-nano": "openai-responses",
-    "claude-fable-5-2": "anthropic-messages",
-    "claude-fable-5-1": "anthropic-messages",
-    "claude-fable-5": "anthropic-messages",
-    "claude-opus-5-5": "anthropic-messages",
-    "claude-opus-5": "anthropic-messages",
-    "claude-opus-4-8": "anthropic-messages",
-    "claude-opus-4-7": "anthropic-messages",
-    "claude-opus-4-6": "anthropic-messages",
-    "claude-opus-4-5": "anthropic-messages",
-    "claude-sonnet-5-5": "anthropic-messages",
-    "claude-sonnet-5": "anthropic-messages",
-    "claude-sonnet-4-6": "anthropic-messages",
-    "claude-haiku-5-5": "anthropic-messages",
-    "claude-haiku-4-5": "anthropic-messages",
-    "grok-4.7": "openai-responses",
-    "grok-4.6": "openai-responses",
-    "grok-4.5": "openai-responses",
-    "grok-build-0.1": "openai-responses",
-    "muse-ember-1.0": "openai-responses",
-    "muse-wonder-1.0": "openai-responses",
-    "muse-spark-1.3": "openai-responses",
-    "muse-spark-1.2": "openai-responses",
-    "qwen3.8-omni-flash": "openai-completions",
-    "qwen3.8-max": "openai-completions",
-    "qwen3.8-flash": "anthropic-messages",
-    "qwen3.6-plus": "anthropic-messages",
-    "qwen3.5-plus": "anthropic-messages",
-    "deepseek-v4.1-flash-ultra-fast": "openai-completions",
-    "deepseek-v4.1-flash": "openai-completions",
-    "deepseek-v4-pro": "openai-completions",
-    "minimax-m3": "openai-completions",
-    "minimax-m2.7": "openai-completions",
-    "minimax-m2.5": "openai-completions",
-    "glm-5.3-flash": "openai-completions",
-    "glm-5.3": "openai-completions",
-    "kimi-k2.5": "openai-completions",
-    "kimi-k2.6": "openai-completions",
-    "kimi-k3": "openai-completions",
-    "kimi-k3.1-pro": "openai-completions",
-    "mistral-large-4": "openai-completions",
-    "amazon-ergo-1.0": "openai-completions",
-    "big-pickle": "openai-completions",
-    "muse-ember-1.1-free": "openai-responses",
-    "tidepool-alpha-free": "openai-completions",
-    "iceman-free": "openai-completions",
-    "deepseek-v4.1-flash-free": "openai-completions",
-    "flint-v1.1-free": "openai-completions",
-    "hy4-flash-free": "openai-completions",
-    "mimo-v2.6-flash-free": "openai-completions",
-    "nemotron-3.5-lightning-free": "openai-completions",
-    "nemotron-3.5-super-vl-free": "openai-completions",
-    "subq-savant-1.4-free": "openai-completions"
-  },
-  "updatedAt": 1797264860565,
+  "updatedAt": 1797993773141,
   "baseURL": "https://opencode.ai/inference/go/v1"
 }

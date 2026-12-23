@@ -11,6 +11,7 @@
  */
 
 import type { RemoteResult, TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol'
+import { remoteCodec } from '../remote-codec.ts'
 
 /** The gateway's name and the address it is pinned to. */
 export interface NetworkReading {
@@ -46,12 +47,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
 }
 
 /** Codec shape accepted by both released and source DSH builds. */
-const codec = {
-  mode: 'strict' as const,
-  typeSymbol: '@dan-ai-studio/dshopencodego#NetworkReading',
-  schema: { parse: parseNetworkReading },
-  create: () => ({ parse: parseNetworkReading }),
-}
+const codec = remoteCodec('@dan-ai-studio/dshopencodego#NetworkReading', parseNetworkReading)
 
 /** Remote methods this package owns, mounted together by the plugin. */
 export const networkRemote: TypertRemoteContribution = {

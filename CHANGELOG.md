@@ -2,6 +2,25 @@
 
 本文件记录 `@dan-ai-studio/dshopencodego` 插件的所有重要变更。
 
+## [0.6.3] - 2026-12-23
+
+清理重复的 Remote codec、从未被读回的快照协议表与重复的测试配置，并刷新内置目录。没有行为变化。
+
+### 🧹 清理
+
+- **一个共享的 Remote codec**：五个 contract 各自实现（其中两份逐字相同）的 `codec` 合并为 `src/remote-codec.ts` 的 `remoteCodec(typeSymbol, parse)`。
+- **快照缓存不再保存 protocols**：磁盘缓存与内置种子一直写入厂商文档的协议表，但 `presentRemembered` 只读 facts 与 quotas，这份数据从未被读回（协议已随 facts 落盘，文档协议由 `go-doc-cache` 单独负责）。写入与解析一并移除。
+- **测试配置工厂去重**：8 个测试文件里复制了完整的 `OpencodeGoConfig` 字面量，公共默认值提取到 `tests/helpers/config.ts`，7 个文件改用 `testConfig(baseURL, overrides)`。`metadata-cache` 那份是有意的最小局部配置，保留。
+
+### 🔧 目录
+
+- **内置种子刷新**：重新生成后为 **33 个模型**（2026-12-23），不再带协议表，种子年龄归零。相对上一版新增 `muse-ember-1.1`、`deepseek-v4.1-flash-fast`、`glm-5.3-fast`、`kimi-k3.1-pro-fast`、`kimi-k3.2-flash`，移除 `muse-spark-1.2-contributor`、`muse-spark-1.3-contributor`、`muse-ember-1.1-free`。
+
+### 🧪 验证
+
+- 三套 typecheck、oxlint、build、`check:seed`（0 天）全过；离线全量 69 文件 / 629 用例通过；覆盖率 86.21 / 80.71 / 79.75 / 90.13，高于 83 / 78 / 76 / 87 的阈值。
+- `tests/verify-scripts.spec.ts` 中真实子进程那条用例加一次重试：子进程要自行联网构建目录，与整套并行时两次偶发没有打印 FAILED（隔离运行与连续三次全量运行均通过）。断言仍是严格的，真正的退出码回归两次都会失败。
+
 ## [0.6.2] - 2026-12-22
 
 清理不再有任何引用的文件与开发依赖。没有行为变化。

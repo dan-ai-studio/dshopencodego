@@ -14,6 +14,7 @@ import type { RemoteResult, TypertRemoteContribution } from '@deepseek-ai/dsh-ty
 import type { ModelSummary } from '../models.ts'
 import type { GoQuota } from '../go-limits.ts'
 import { INPUT_MODALITIES } from './metadata.ts'
+import { remoteCodec } from '../remote-codec.ts'
 import type { InputModality } from './metadata.ts'
 import type { CatalogReading } from './reading.ts'
 
@@ -159,12 +160,7 @@ declare module '@deepseek-ai/dsh-typert-protocol' {
 }
 
 /** Codec shape accepted by both released and source DSH builds. */
-const codec = {
-  mode: 'strict' as const,
-  typeSymbol: '@dan-ai-studio/dshopencodego#CatalogReading',
-  schema: { parse: parseCatalogReading },
-  create: () => ({ parse: parseCatalogReading }),
-}
+const codec = remoteCodec('@dan-ai-studio/dshopencodego#CatalogReading', parseCatalogReading)
 
 /** Remote methods the catalog owns. */
 export const catalogRemote: TypertRemoteContribution = {

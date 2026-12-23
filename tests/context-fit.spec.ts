@@ -3,7 +3,7 @@ import { CONTEXT_WINDOW_EXCEEDED_CODE } from '@deepseek-ai/dsh-llm'
 import type { GenerateOptions } from '@deepseek-ai/dsh-llm'
 import { estimateInputTokens, resolveFittedMaxTokens } from '../src/context-fit.ts'
 import { OpencodeGoAdapter } from '../src/adapter.ts'
-import type { OpencodeGoConfig } from '../src/config.ts'
+import { testConfig as configFor } from './helpers/config.ts'
 import { modelsDevDocument, offlineDocument, startMockGateway, stubModelsDev } from './mock-gateway.ts'
 import type { MockGateway } from './mock-gateway.ts'
 
@@ -88,27 +88,6 @@ describe('context-fit resolve', () => {
 })
 
 describe('context-fit on the wire', () => {
-  function configFor(baseURL: string): OpencodeGoConfig {
-    return {
-      enabled: true,
-      modelVisibility: {},
-      apiKeyEnv: 'OPENCODE_GO_API_KEY',
-      baseURL,
-      refreshMinutes: 60,
-      streamIdleTimeoutMs: 30_000,
-      keepAliveTimeoutMs: 600_000,
-      connectTimeoutMs: 10_000,
-      modelLimits: {},
-      modelProtocols: {},
-      goPlan: 'go',
-      requestGzip: false,
-      pinnedAddresses: {},
-      requestLogEnabled: false,
-      requestLogDebug: false,
-      requestLogMaxEntries: 200,
-    }
-  }
-
   async function wireBody(text: string, maxTokens?: number): Promise<{ sent: unknown; requests: MockGateway['requests'] }> {
     const server = await startMockGateway({ listing: ['fit-model'] })
     gateways.push(server)

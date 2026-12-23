@@ -5,7 +5,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import { OpencodeGoAdapter } from '../src/adapter.ts'
-import type { OpencodeGoConfig } from '../src/config.ts'
+import { testConfig as configFor } from './helpers/config.ts'
 import { offlineDocument, startMockGateway, stubModelsDev, modelsDevDocument } from './mock-gateway.ts'
 import type { MockGateway } from './mock-gateway.ts'
 
@@ -13,28 +13,6 @@ const gateways: MockGateway[] = []
 afterEach(async () => {
   await Promise.all(gateways.splice(0).map(gateway => gateway.close()))
 })
-
-function configFor(baseURL: string, overrides: Partial<OpencodeGoConfig> = {}): OpencodeGoConfig {
-  return {
-    enabled: true,
-    modelVisibility: {},
-    apiKeyEnv: 'OPENCODE_GO_API_KEY',
-    baseURL,
-    refreshMinutes: 60,
-    streamIdleTimeoutMs: 30_000,
-    keepAliveTimeoutMs: 600_000,
-    connectTimeoutMs: 10_000,
-    modelLimits: {},
-    modelProtocols: {},
-    goPlan: 'go',
-    requestGzip: false,
-    pinnedAddresses: {},
-    requestLogEnabled: false,
-    requestLogDebug: false,
-    requestLogMaxEntries: 200,
-    ...overrides,
-  }
-}
 
 /** Quota-bearing models: the estimate decides the default, not the listing order. */
 const DOCUMENT = modelsDevDocument({
