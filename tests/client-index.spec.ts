@@ -97,16 +97,16 @@ describe('client apply', () => {
     // Both inject callbacks ran without throwing on a minimal scope. Every
     // namespace a closure reads must appear here: Cordis throws
     // `cannot get property "…" without inject` on an undeclared read, and a
-    // missing `remote.opencodeGoUpdate` once made the update panel blank for
-    // three releases. `remote.pluginManager` is deliberately absent — it is
+    // missing `remote:opencodeGoUpdate` once made the update panel blank for
+    // three releases. `remote:pluginManager` is deliberately absent — it is
     // read through the lenient `ctx.get()` so a composition without a plugin
     // manager still renders this section.
     expect(injected.map(([services]) => services)).toEqual([
       ['layout'],
       ['uiWorkspace'],
       ['workspaces'],
-      ['configForms', 'remote.opencodeGoCatalog', 'remote.opencodeGoUpdate', 'remote.opencodeGoNetwork', 'remote.opencodeGoRequestLog', 'remote.credentials'],
-      ['modelDirectories', 'remote.opencodeGoUsage', 'remote.session'],
+      ['configForms', 'remote:opencodeGoCatalog', 'remote:opencodeGoUpdate', 'remote:opencodeGoNetwork', 'remote:opencodeGoRequestLog', 'remote:credentials'],
+      ['modelDirectories', 'remote:opencodeGoUsage', 'remote:session'],
     ])
   })
 

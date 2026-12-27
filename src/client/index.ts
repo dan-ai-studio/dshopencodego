@@ -109,7 +109,7 @@ export function apply(ctx: ClientContext): void {
   })
   // One registry owns one contribution per package, so the catalog methods ride
   // the same mount as usage: a separate `$mount` would leave
-  // `remote.opencodeGoCatalog` unregistered, and the settings section's inject
+  // `remote:opencodeGoCatalog` unregistered, and the settings section's inject
   // would then never be satisfied. Mirrors the Host-side contribution in
   // `src/remotes.ts` — and the mirror has to be exact. 0.1.92 added a
   // descriptor to the Host list only; the namespace then existed on the Host
@@ -133,7 +133,7 @@ export function apply(ctx: ClientContext): void {
     })
     return () => { void dispose?.() }
   }, 'dshopencodego: usage Remote')
-  // `remote.opencodeGoUpdate` belongs in this list: Cordis refuses an
+  // `remote:opencodeGoUpdate` belongs in this list: Cordis refuses an
   // undeclared service read with `cannot get property "…" without inject`
   // rather than returning undefined, and leaving it out made the settings
   // page's first update check throw into a panel that hid the failure —
@@ -143,7 +143,7 @@ export function apply(ctx: ClientContext): void {
   // gateway's pin through it, and reading an undeclared service throws.
   // The request-log namespace is here because the request-log viewer reads
   // its snapshot through it.
-  ctx.inject(['configForms', 'remote.opencodeGoCatalog', 'remote.opencodeGoUpdate', 'remote.opencodeGoNetwork', 'remote.opencodeGoRequestLog', 'remote.credentials'], (scope) => {
+  ctx.inject(['configForms', 'remote:opencodeGoCatalog', 'remote:opencodeGoUpdate', 'remote:opencodeGoNetwork', 'remote:opencodeGoRequestLog', 'remote:credentials'], (scope) => {
     // Profile-entry forms live on `configForms`; the entry id is this
     // plugin's, and a composition without the form renders the page read-only.
     const forms = scope.get('configForms') as
@@ -164,7 +164,7 @@ export function apply(ctx: ClientContext): void {
     // is the state during this apply, so the page reported "no plugin
     // manager" on compositions that have one. `inject` waits for the real
     // thing instead.
-    scope.inject(['remote.pluginManager'], (managerScope) => {
+    scope.inject(['remote:pluginManager'], (managerScope) => {
       pluginManager.current = managerScope.remote.pluginManager as never
       // Drop the reference when the providing fiber goes away, so a stale
       // namespace is never called after its owner is disposed.
@@ -298,7 +298,7 @@ export function apply(ctx: ClientContext): void {
   // the scope that calls it has to declare that namespace: a service read
   // through a scope that never declared it throws, and the throw lands in
   // the composer's render — a broken input bar rather than a broken page.
-  ctx.inject(['modelDirectories', 'remote.opencodeGoUsage', 'remote.session'], (scope) => {
+  ctx.inject(['modelDirectories', 'remote:opencodeGoUsage', 'remote:session'], (scope) => {
     const translate = scope.locale.bind(NS)
     scope.slots.inject('conversation.input.right', () => scope.slots.register({
       name: 'conversation.input.right',

@@ -2,6 +2,22 @@
 
 本文件记录 `@dan-ai-studio/dshopencodego` 插件的所有重要变更。
 
+## [0.7.0] - 2026-12-27
+
+适配 DSH `0.4.0` 系列（`0.4.0-alpha.1` 起，已按 `0.4.0-rc.1` 验证）。
+
+### 🔧 适配
+
+- **版本带**：`engines.dsh` 与全部 20 个 `@deepseek-ai/dsh-*` peer 声明从 `>=0.3.0-alpha.1 <0.4.0-0` 改为 `>=0.4.0-alpha.1 <0.5.0-0`；`@deepseek-ai/cordis` 改为 `>=4.3.0 <4.4.0-0`。`0.3.x` 线不再受支持。
+- **开发依赖基线**：20 个 `@deepseek-ai/dsh-*` 包升级到 `0.4.0-rc.1`，`cordis` 升到 `4.3.0`、`cordis-plugin-loader` 升到 `1.3.0`、`schemastery` 升到 `~3.21.0`，`package-lock.json` 重建。
+- **Cordis 关联服务键**：按 DSH `0.4.0-alpha.1` 升级指南，客户端 `inject` 中的 `remote.*` 全部迁移为 `remote:*`（`ctx.remote.*` 属性访问写法不变），覆盖 `opencodeGoCatalog`、`opencodeGoUpdate`、`opencodeGoNetwork`、`opencodeGoRequestLog`、`credentials`、`pluginManager`、`opencodeGoUsage`、`session`。
+- **文档与测试**：两份 README 的兼容性表与说明、`tests/peer-coverage.spec.ts`、`tests/inject-declarations.spec.ts`、`tests/client-index.spec.ts` 同步到新版本带与服务键。
+
+### 🧪 验证
+
+- 三套 typecheck、oxlint、build 全过；离线全量 70 文件 / 631 用例通过。
+- 桌面端 `0.4.0-rc.1` 的 `list_bundles` 兼容门禁已放行 `@dan-ai-studio/dshopencodego`。
+
 ## [0.6.3] - 2026-12-23
 
 清理重复的 Remote codec、从未被读回的快照协议表与重复的测试配置，并刷新内置目录。没有行为变化。

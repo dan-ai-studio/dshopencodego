@@ -61,7 +61,7 @@ describe('peer coverage', () => {
     expect(unused).toEqual([])
   })
 
-  it('supports DSH 0.3.0-alpha.1 and later only', () => {
+  it('supports DSH 0.4.0-alpha.1 and later only', () => {
     // The lower bound is the runtime this build is compiled and verified
     // against. Moving it forward was deliberate: the gate admits whatever the
     // range says, so a range that reached back into the 0.2.3 line would let a
@@ -71,22 +71,21 @@ describe('peer coverage', () => {
     expect(dshPeers.length).toBeGreaterThan(0)
     for (const [name, range] of dshPeers) {
       expect(range, name).not.toMatch(/0\.1\./)
-      expect(range, name).toContain('>=0.3.0-alpha.1')
+      expect(range, name).toContain('>=0.4.0-alpha.1')
     }
     expect(packageJson.engines.dsh).not.toMatch(/0\.1\./)
-    expect(packageJson.engines.dsh).toContain('>=0.3.0-alpha.1')
-    // The upper bound has to close the whole 0.4.0 line, prereleases included:
-    // DSH judges with `includePrerelease`, so a plain `<0.4.0` would admit
-    // `0.4.0-rc.1` — a major version this plugin has never been verified
-    // against. Only `<0.4.0-0` refuses every prerelease of 0.4.0.
-    expect(packageJson.engines.dsh).toContain('<0.4.0-0')
+    expect(packageJson.engines.dsh).toContain('>=0.4.0-alpha.1')
+    // The upper bound has to close the whole 0.5.0 line, prereleases included:
+    // DSH judges with `includePrerelease`, so a plain `<0.5.0` would admit
+    // `0.5.0-rc.1` — a major version this plugin has never been verified
+    // against. Only `<0.5.0-0` refuses every prerelease of 0.5.0.
+    expect(packageJson.engines.dsh).toContain('<0.5.0-0')
     for (const [name, range] of dshPeers) {
-      expect(range, name).toContain('<0.4.0-0')
+      expect(range, name).toContain('<0.5.0-0')
     }
     // cordis is a runtime the host provides, not one this project bundles, so
     // its range has to cover every DSH build `engines.dsh` admits. The vendor
-    // went stable at 4.2.0 in 0.3.0-rc.1, while 0.3.0-alpha.1 still shipped
-    // 4.2.0-alpha.4 — pinning either end would make the other uninstallable.
-    expect(packageJson.peerDependencies['@deepseek-ai/cordis']).toBe('>=4.2.0-alpha.4 <4.3.0-0')
+    // went stable at 4.3.0 in 0.4.0-rc.1, after the 4.2.x line in 0.3.x.
+    expect(packageJson.peerDependencies['@deepseek-ai/cordis']).toBe('>=4.3.0 <4.4.0-0')
   })
 })
