@@ -83,6 +83,10 @@ function parseModel(value: unknown): ModelSummary {
       || row['protocolSource'] === 'inferred' || row['protocolSource'] === 'override'
       ? { protocolSource: row['protocolSource'] } : {},
     ...typeof row['assumedLimits'] === 'boolean' ? { assumedLimits: row['assumedLimits'] } : {},
+    // The default-switch answer the settings page renders. Dropping it made
+    // every non-deprecated row look enabled while the Host enabled only the
+    // free tiers and the top paid models.
+    ...typeof row['recommended'] === 'boolean' ? { recommended: row['recommended'] } : {},
     ...parseModalities(row['inputModalities']),
     ...typeof row['configurationMissing'] === 'string' ? { configurationMissing: row['configurationMissing'] } : {},
   }

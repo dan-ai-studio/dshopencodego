@@ -14,12 +14,22 @@
 export interface GatewayTelemetry {
   /** USD charged to balance (0 for Go usage covered by the plan). */
   readonly costUsd?: number
+  /** True when `costUsd` is an estimate at list price, not an amount charged. */
+  readonly estimated?: boolean
   /** USD at the model's list price, including peak/long-context pricing. */
   readonly listCostUsd?: number
   /** USD this request counted toward Go usage limits. */
   readonly allowanceUsd?: number
   /** `free`, `balance`, `go`, `go-plus`, `go-teams`, or `byok`. */
   readonly billingSource?: string
+  /** Tokens the gateway actually billed, when it reports them. */
+  readonly billedTokens?: {
+    readonly input: number
+    readonly output: number
+    readonly reasoning?: number
+    readonly cacheRead?: number
+    readonly cacheWrite?: number
+  }
 }
 
 function record(value: unknown): Record<string, unknown> | undefined {
@@ -43,11 +53,37 @@ export function parseGatewayTelemetryValue(value: unknown): GatewayTelemetry | u
   const rawSource = opencode?.['billing_source']
   const billingSource = typeof rawSource === 'string' && rawSource.length > 0 && rawSource.length <= 32
     ? rawSource : undefined
+  const estimated = opencode?.['estimated'] === true ? true : undefined
+  const rawTokens = record(opencode?.['tokens'])
+  const token = (key: string): number | undefined => {
+    const entry = rawTokens?.[key]
+    return typeof entry === 'number' && Number.isFinite(entry) && entry >= 0 ? entry : undefined
+  }
+  const inputTokens = token('input')
+  const outputTokens = token('output')
+  const reasoningTokens = token('reasoning')
+  const cacheReadTokens = token('cache_read')
+  const cacheWrite5m = token('cache_write_5m')
+  const cacheWrite1h = token('cache_write_1h')
+  const cacheWriteTokens = cacheWrite5m === undefined && cacheWrite1h === undefined
+    ? undefined
+    : (cacheWrite5m ?? 0) + (cacheWrite1h ?? 0)
+  const billedTokens = inputTokens === undefined || outputTokens === undefined
+    ? undefined
+    : {
+        input: inputTokens,
+        output: outputTokens,
+        ...reasoningTokens === undefined ? {} : { reasoning: reasoningTokens },
+        ...cacheReadTokens === undefined ? {} : { cacheRead: cacheReadTokens },
+        ...cacheWriteTokens === undefined ? {} : { cacheWrite: cacheWriteTokens },
+      }
   return {
     ...costUsd === undefined ? {} : { costUsd },
+    ...estimated === undefined ? {} : { estimated },
     ...listCostUsd === undefined ? {} : { listCostUsd },
     ...allowanceUsd === undefined ? {} : { allowanceUsd },
     ...billingSource === undefined ? {} : { billingSource },
+    ...billedTokens === undefined ? {} : { billedTokens },
   }
 }
 
@@ -77,9 +113,11 @@ export function extractGatewayTelemetry(value: unknown): GatewayTelemetry | unde
         if (candidate === undefined) continue
         const richness = Number(candidate.costUsd !== undefined) + Number(candidate.allowanceUsd !== undefined)
           + Number(candidate.listCostUsd !== undefined) + Number(candidate.billingSource !== undefined)
+          + Number(candidate.billedTokens !== undefined) + Number(candidate.estimated !== undefined)
         const bestRichness = best === undefined ? -1 : Number(best.costUsd !== undefined)
           + Number(best.allowanceUsd !== undefined) + Number(best.listCostUsd !== undefined)
-          + Number(best.billingSource !== undefined)
+          + Number(best.billingSource !== undefined) + Number(best.billedTokens !== undefined)
+          + Number(best.estimated !== undefined)
         if (richness >= bestRichness) best = candidate
       }
     }

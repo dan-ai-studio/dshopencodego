@@ -76,6 +76,13 @@
   cursor: default;
 }
 
+.button:focus-visible,
+.input:focus-visible,
+.number:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
+}
+
 /* The number field keeps a fixed width; the sort picker sizes to its label. */
 .number {
   width: 5rem;

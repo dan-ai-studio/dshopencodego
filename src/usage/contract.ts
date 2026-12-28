@@ -59,6 +59,33 @@ function parseTotals(value: unknown): GoMeter['totals'] {
   const gatewayListCostUsd = optionalCount('gatewayListCostUsd')
   const gatewayAllowanceUsd = optionalCount('gatewayAllowanceUsd')
   const billingSource = typeof row['billingSource'] === 'string' ? row['billingSource'] : undefined
+  const gatewayEstimated = row['gatewayEstimated'] === true ? true : undefined
+  const parseBilled = (raw: unknown): GoMeter['totals']['gatewayBilledTokens'] => {
+    if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) throw new Error('invalid meter field "gatewayBilledTokens"')
+    const billed = raw as Record<string, unknown>
+    const field = (key: string): number | undefined => {
+      const entry = billed[key]
+      if (entry === undefined) return undefined
+      if (typeof entry !== 'number' || !Number.isFinite(entry) || entry < 0) {
+        throw new Error(`invalid meter field "gatewayBilledTokens.${key}"`)
+      }
+      return entry
+    }
+    const input = field('input')
+    const output = field('output')
+    if (input === undefined || output === undefined) throw new Error('invalid meter field "gatewayBilledTokens"')
+    const reasoning = field('reasoning')
+    const cacheRead = field('cacheRead')
+    const cacheWrite = field('cacheWrite')
+    return {
+      input,
+      output,
+      ...reasoning === undefined ? {} : { reasoning },
+      ...cacheRead === undefined ? {} : { cacheRead },
+      ...cacheWrite === undefined ? {} : { cacheWrite },
+    }
+  }
+  const gatewayBilledTokens = row['gatewayBilledTokens'] === undefined ? undefined : parseBilled(row['gatewayBilledTokens'])
   return {
     calls: count('calls'),
     inputTokens: count('inputTokens'),
@@ -72,6 +99,8 @@ function parseTotals(value: unknown): GoMeter['totals'] {
     ...gatewayListCostUsd === undefined ? {} : { gatewayListCostUsd },
     ...gatewayAllowanceUsd === undefined ? {} : { gatewayAllowanceUsd },
     ...billingSource === undefined ? {} : { billingSource },
+    ...gatewayEstimated === undefined ? {} : { gatewayEstimated },
+    ...gatewayBilledTokens === undefined ? {} : { gatewayBilledTokens },
   }
 }
 

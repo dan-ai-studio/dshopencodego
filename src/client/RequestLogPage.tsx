@@ -352,6 +352,105 @@ function groupKey(entry: RequestLogEntry, groupBy: GroupBy): string | undefined 
   }
 }
 
+interface RequestRowProps {
+  readonly entry: RequestLogEntry
+  readonly repeatSession: boolean
+  readonly sessionLabel: (id: string) => { readonly text: string; readonly titled: boolean }
+  readonly getLocale: () => string
+  readonly canOpenSession: () => boolean
+  readonly openSession: (sessionId: string) => boolean
+  readonly onSessionResult: (ok: boolean) => void
+  readonly onToggle: (seq: number) => void
+  readonly t: (key: string) => string
+  readonly phaseSummary: (timeline: PhaseTimeline) => string
+  readonly phaseBlocks: (timeline: PhaseTimeline, live: boolean) => React.JSX.Element[]
+  readonly toolChips: (entry: RequestLogEntry) => React.JSX.Element | string
+  readonly fitText: (entry: RequestLogEntry) => string
+  readonly fitTitle: (entry: RequestLogEntry) => string
+}
+
+/**
+ * One request row. Defined at module scope so its component identity is
+ * stable: a type recreated inside useMemo remounts every row whenever a
+ * callback or the translator changes, defeating the memo comparison.
+ */
+const RequestRow = React.memo(function RequestRow({
+  entry, repeatSession, sessionLabel, getLocale, canOpenSession, openSession, onSessionResult,
+  onToggle, t, phaseSummary, phaseBlocks, toolChips, fitText, fitTitle,
+}: RequestRowProps): React.JSX.Element {
+  const state = entry.running === true ? 'rowRunning' : !entry.ok ? 'rowFail' : (entry.tps !== undefined && entry.tps < 5 ? 'rowSlow' : 'rowOk')
+  const session = sessionLabel(entry.session)
+  const prepHeavy = entry.prepMs !== undefined && entry.prepMs >= HEAVY_PREP_MS
+  return (
+    <tr
+      className={`${css.row} ${css[state]}`}
+      onClick={() => { onToggle(entry.seq) }}
+    >
+      <td>{new Date(entry.atMs).toLocaleTimeString(getLocale(), { hour12: false })}</td>
+      <td className={css.mono}>
+        <span className={css.modelText} title={entry.model}>{entry.model}</span>
+      </td>
+      <td className={session.titled && !repeatSession ? undefined : css.mono}>
+        {repeatSession
+          ? <span className={css.sessionRepeat} title={`↳ ${session.titled ? session.text : entry.session}`}>↳</span>
+          : session.titled && canOpenSession()
+            ? (
+              <button
+                type="button"
+                className={`${css.sessionLink} ${css.sessionText}`}
+                title={`${session.text} · ${entry.session}`}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onSessionResult(openSession(entry.session))
+                }}
+              >
+                {session.text}
+              </button>
+            )
+            : (
+              <span
+                className={css.sessionText}
+                title={session.titled ? `${session.text} · ${entry.session}` : entry.session}
+              >
+                {session.text}
+              </span>
+            )}
+      </td>
+      <td>{count(entry.inputTokens)}</td>
+      <td>{count(entry.outputTokens)}</td>
+      <td>{count(entry.cacheReadTokens)}</td>
+      <td>{percent(cacheRate(entry))}</td>
+      <td>{rate(entry.tps)}</td>
+      <td
+        className={prepHeavy ? css.prepHeavy : undefined}
+        title={prepHeavy ? t('requestLogColPrep') : undefined}
+      >
+        {duration(entry.prepMs)}
+      </td>
+      <td>{duration(waitMs(entry))}</td>
+      <td>{duration(entry.firstTokenMs)}</td>
+      <td>{(() => {
+        const timeline = timelineOf(entry, t)
+        if (timeline === undefined) return '—'
+        return (
+          <div className={css.phaseBar} role="img" aria-label={phaseSummary(timeline)}>
+            {phaseBlocks(timeline, false)}
+          </div>
+        )
+      })()}</td>
+      <td>{toolChips(entry)}</td>
+      <td
+        className={entry.maxTokensClamped === true ? css.fitClamped : undefined}
+        title={fitTitle(entry)}
+      >
+        {fitText(entry)}
+      </td>
+      <td>{entry.running === true ? duration(Math.max(0, Date.now() - entry.atMs)) : duration(entry.durationMs)}</td>
+      <td>{entry.running === true ? `${t('requestLogRunning')} · ${duration(Math.max(0, Date.now() - entry.atMs))}` : entry.ok ? (entry.status === undefined ? '✓' : String(entry.status)) : (entry.code ?? '✗')}</td>
+    </tr>
+  )
+})
+
 /**
  * The request-log page.
  * @param props - the page's own face, and the session it is scoped to.
@@ -424,7 +523,12 @@ export function RequestLogPage({ readLog, enabled, canOpenSession, openSession, 
     setExpanded(null)
   }
 
+  // One read at a time: a slow Remote call must not be overlapped by the
+  // two-second poll, and an older response must not overwrite a newer one.
+  const inFlight = useRef(false)
   const load = useCallback(async (): Promise<void> => {
+    if (inFlight.current) return
+    inFlight.current = true
     setRefreshing(true)
     try {
       const next = await readLog()
@@ -441,6 +545,7 @@ export function RequestLogPage({ readLog, enabled, canOpenSession, openSession, 
     } catch (error: unknown) {
       setFailure(error instanceof Error ? error.message : String(error))
     } finally {
+      inFlight.current = false
       setRefreshing(false)
     }
   }, [readLog])
@@ -455,7 +560,9 @@ export function RequestLogPage({ readLog, enabled, canOpenSession, openSession, 
   const hasRunning = (snapshot?.entries ?? []).some(entry => entry.running === true)
   useEffect(() => {
     if (!hasRunning) return
-    const timer = setInterval(() => { void load() }, 2000)
+    const timer = setInterval(() => {
+      if (document.visibilityState !== 'hidden') void load()
+    }, 2000)
     return () => { clearInterval(timer) }
   }, [hasRunning, load])
 
@@ -654,81 +761,6 @@ export function RequestLogPage({ readLog, enabled, canOpenSession, openSession, 
     setSessionOpenFailed(!ok)
   }, [])
 
-  // A row is memoized: only the running row's progress changes between polls,
-  // so the other forty-nine rows are reconciled away instead of re-rendered.
-  // The component type itself is memoized too, so the helpers it closes over
-  // stay stable across renders and the memo comparison is not defeated.
-  const Row = useMemo(() => React.memo(function RequestRow({ entry, repeatSession }: { entry: RequestLogEntry; repeatSession: boolean }): React.JSX.Element {
-    const state = entry.running === true ? 'rowRunning' : !entry.ok ? 'rowFail' : (entry.tps !== undefined && entry.tps < 5 ? 'rowSlow' : 'rowOk')
-    const session = sessionLabel(entry.session)
-    const prepHeavy = entry.prepMs !== undefined && entry.prepMs >= HEAVY_PREP_MS
-    return (
-      <tr
-        className={`${css.row} ${css[state]}`}
-        onClick={() => { toggleExpanded(entry.seq) }}
-      >
-        <td>{new Date(entry.atMs).toLocaleTimeString(getLocale(), { hour12: false })}</td>
-        <td className={css.mono}>
-          <span className={css.modelText} title={entry.model}>{entry.model}</span>
-        </td>
-        <td className={session.titled && !repeatSession ? undefined : css.mono}>
-          {repeatSession
-            ? <span className={css.sessionRepeat} title={`↳ ${session.titled ? session.text : entry.session}`}>↳</span>
-            : session.titled && canOpenSession()
-              ? (
-                <button
-                  type="button"
-                  className={`${css.sessionLink} ${css.sessionText}`}
-                  title={`${session.text} · ${entry.session}`}
-                  onClick={() => { onSessionResult(openSession(entry.session)) }}
-                >
-                  {session.text}
-                </button>
-              )
-              : (
-                <span
-                  className={css.sessionText}
-                  title={session.titled ? `${session.text} · ${entry.session}` : entry.session}
-                >
-                  {session.text}
-                </span>
-              )}
-        </td>
-        <td>{count(entry.inputTokens)}</td>
-        <td>{count(entry.outputTokens)}</td>
-        <td>{count(entry.cacheReadTokens)}</td>
-        <td>{percent(cacheRate(entry))}</td>
-        <td>{rate(entry.tps)}</td>
-        <td
-          className={prepHeavy ? css.prepHeavy : undefined}
-          title={prepHeavy ? t('requestLogColPrep') : undefined}
-        >
-          {duration(entry.prepMs)}
-        </td>
-        <td>{duration(waitMs(entry))}</td>
-        <td>{duration(entry.firstTokenMs)}</td>
-        <td>{(() => {
-          const timeline = timelineOf(entry, t)
-          if (timeline === undefined) return '—'
-          return (
-            <div className={css.phaseBar} role="img" aria-label={phaseSummary(timeline)}>
-              {phaseBlocks(timeline, false)}
-            </div>
-          )
-        })()}</td>
-        <td>{toolChips(entry)}</td>
-        <td
-          className={entry.maxTokensClamped === true ? css.fitClamped : undefined}
-          title={fitTitle(entry)}
-        >
-          {fitText(entry)}
-        </td>
-        <td>{entry.running === true ? duration(Math.max(0, Date.now() - entry.atMs)) : duration(entry.durationMs)}</td>
-        <td>{entry.running === true ? `${t('requestLogRunning')} · ${duration(Math.max(0, Date.now() - entry.atMs))}` : entry.ok ? (entry.status === undefined ? '✓' : String(entry.status)) : (entry.code ?? '✗')}</td>
-      </tr>
-    )
-  }), [sessionLabel, getLocale, canOpenSession, openSession, onSessionResult, toggleExpanded, t, phaseSummary, phaseBlocks, toolChips, fitText, fitTitle])
-
   const rows = (): React.JSX.Element[] => {
     const out: React.JSX.Element[] = []
     let lastGroup: string | undefined
@@ -753,7 +785,25 @@ export function RequestLogPage({ readLog, enabled, canOpenSession, openSession, 
       const session = sessionLabel(entry.session)
       const repeatSession = entry.session === lastSession
       lastSession = entry.session
-      out.push(<Row key={entry.seq} entry={entry} repeatSession={repeatSession} />)
+      out.push(
+        <RequestRow
+          key={entry.seq}
+          entry={entry}
+          repeatSession={repeatSession}
+          sessionLabel={sessionLabel}
+          getLocale={getLocale}
+          canOpenSession={canOpenSession}
+          openSession={openSession}
+          onSessionResult={onSessionResult}
+          onToggle={toggleExpanded}
+          t={t}
+          phaseSummary={phaseSummary}
+          phaseBlocks={phaseBlocks}
+          toolChips={toolChips}
+          fitText={fitText}
+          fitTitle={fitTitle}
+        />,
+      )
       if (expanded === entry.seq) {
         out.push(
           <tr key={`detail-${entry.seq}`} className={css.detail}>

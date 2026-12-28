@@ -62,7 +62,11 @@
 
 .pageLoose .foot {
   position: sticky;
-  bottom: 0;
+  /* The conversation's composer is a sticky layer above view content (z-index
+     9 in DSH 0.4), so a footer pinned to bottom: 0 disappears behind it.
+     Lift the pager by the composer's measured height; older hosts that do
+     not publish the variable keep the previous 152px fallback. */
+  bottom: var(--dsh-composer-height, 152px);
   z-index: 2;
   background: var(--dsw-alias-bg-base);
 }
@@ -161,10 +165,6 @@
 
 .cardError .cardValue {
   color: var(--dsw-alias-state-error-primary);
-}
-
-.cardWarn .cardValue {
-  color: var(--dsw-alias-state-warn-primary);
 }
 
 /* The filter row; it wraps rather than scroll, so every control stays hit. */
@@ -365,8 +365,7 @@
   box-shadow: inset 3px 0 0 var(--dsw-alias-brand-primary);
 }
 
-.rowFail td:last-child,
-.rowSlow td:last-child {
+.rowFail td:last-child {
   color: var(--dsw-alias-state-error-primary);
 }
 
@@ -477,9 +476,19 @@
 /* A live tail shimmers while the request is still running; static once the
    terminal event lands. Honours reduced-motion by staying still. */
 .timelineLive {
-  background-image: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.5) 50%, transparent 70%);
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--dsw-alias-label-primary, #8a8f98) 22%, transparent) 50%,
+    transparent 70%
+  );
   background-size: 200% 100%;
   animation: timelineShimmer 1.6s linear infinite;
+}
+
+.sessionLink:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: 2px;
 }
 
 @keyframes timelineShimmer {

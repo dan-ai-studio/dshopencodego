@@ -41,4 +41,21 @@ describe('UsageMeter', () => {
     expect(meter.snapshot().totals.totalTokens).toBe(22)
   })
 
+  it('accumulates estimated and gateway-billed tokens across calls', () => {
+    const meter = new UsageMeter()
+    meter.record('m', { inputTokens: 10, outputTokens: 5, totalTokens: 15 }, {
+      costUsd: 0.25,
+      estimated: true,
+      billedTokens: { input: 8, output: 5, reasoning: 2, cacheRead: 100 },
+    })
+    meter.record('m', { inputTokens: 1, outputTokens: 1, totalTokens: 2 }, {
+      costUsd: 0.5,
+      billedTokens: { input: 1, output: 1, cacheWrite: 4 },
+    })
+    const totals = meter.snapshot().totals
+    expect(totals.gatewayEstimated).toBe(true)
+    expect(totals.gatewayBilledTokens).toEqual({ input: 9, output: 6, reasoning: 2, cacheRead: 100, cacheWrite: 4 })
+    expect(totals.gatewayCostUsd).toBe(0.75)
+  })
+
 })

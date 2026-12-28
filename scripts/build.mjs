@@ -6,8 +6,9 @@
  * **compiled in**, which keeps the plugin free of runtime dependencies and
  * keeps Node's CommonJS interop out of the pi-ai load path. The Client half is
  * a CommonJS factory registered through `window.__ModuleLoader__`, with React
- * and the DSH Client packages left to the page, and CSS Modules compiled to a
- * scoped `<style>` tag at load.
+ * and the DSH Client packages left to the page. CSS Modules are compiled to
+ * scoped class maps and published through the module's `meta().stylesheets`
+ * so the DSH renderer owns style installation, replacement and teardown.
  *
  * Every path is anchored to this file (see `packageRoot`), so `npm run build`
  * and `node D:\...\scripts\build.mjs` from any directory do the same thing.
@@ -16,7 +17,7 @@ import { build } from 'esbuild'
 import { transform } from 'lightningcss'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
-import { basename, dirname, join, resolve } from 'node:path'
+import { dirname, join, relative, resolve } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
@@ -99,9 +100,9 @@ const clientExternals = [
 /**
  * The specifiers the DSH Web shell seeds into its frozen module table, copied
  * verbatim from `packages/client/web/src/platform.ts` (`PLATFORM_MODULES`) at
- * **DSH 0.2.2-rc.1** — the version this package's devDependencies pin (the
- * list was identical in 0.2.1-rc.4, 0.2.2-alpha.2 and 0.2.2-alpha.3; the `dsh` peer range
- * floor is older, so re-check this list whenever the peer range moves).
+ * **DSH 0.4.0-rc.1** — the version this package's devDependencies pin. The
+ * `dsh` peer floor is older, so re-check this list whenever the peer range
+ * moves.
  *
  * Copied rather than imported on purpose: the assertion below must fail when
  * DSH renames or drops an identity. A specifier the shell no longer provides is
@@ -127,11 +128,17 @@ const notProvided = clientExternals.filter(specifier => !DSH_PLATFORM_MODULES.in
 if (notProvided.length > 0) {
   throw new Error(
     `Unsupported DSH client external(s): ${notProvided.join(', ')}. `
-    + 'The Web shell does not provide them (PLATFORM_MODULES @ DSH 0.2.2-rc.1), so the client factory '
+    + 'The Web shell does not provide them (PLATFORM_MODULES @ DSH 0.4.0-rc.1), so the client factory '
     + 'would fail at require() time. Stop importing them, or update DSH_PLATFORM_MODULES together with '
     + 'the `dsh` peer range.',
   )
 }
+
+/**
+ * Scoped stylesheets, keyed by their package-relative path. The renderer reads
+ * them from `meta().stylesheets`; the module itself only exports class names.
+ */
+const stylesheets = new Map()
 
 const cssModules = {
   name: 'plugin-css-modules',
@@ -160,21 +167,17 @@ const cssModules = {
             return item.name
           })].join(' '),
         ]))
-      const id = `${pkg.name}/${basename(args.path)}`
+      const path = relative(packageRoot, args.path).replaceAll('\\', '/')
+      stylesheets.set(path, result.code.toString())
       return {
         loader: 'js',
-        contents: `const id = ${JSON.stringify(id)};`
-          + 'if (!document.querySelector(\'style[data-plugin-css=\' + JSON.stringify(id) + \']\')) {'
-          + ' const style = document.createElement(\'style\');'
-          + ` style.dataset.plugin = ${JSON.stringify(pkg.name)};`
-          + ' style.dataset.pluginCss = id;'
-          + ` style.textContent = ${JSON.stringify(result.code.toString())};`
-          + ' document.head.appendChild(style); }'
-          + `export default ${JSON.stringify(classes)};`,
+        contents: `export default ${JSON.stringify(classes)};`,
       }
     })
   },
 }
+
+const STYLESHEETS = '__DSHOPENCODEGO_STYLESHEETS__'
 
 const client = await build({
   absWorkingDir: packageRoot,
@@ -189,12 +192,23 @@ const client = await build({
   define: { 'process.env.NODE_ENV': '"production"' },
   plugins: [cssModules],
   metafile: true,
+  write: false,
   banner: {
-    js: `window.__ModuleLoader__.load({ id: ${JSON.stringify(pkg.name)}, factory: (require) => {`
+    js: `window.__ModuleLoader__.load({ id: ${JSON.stringify(pkg.name)}, meta: () => ({ stylesheets: ${STYLESHEETS} }), factory: (require) => {`
       + ' var module = { exports: {} }; var exports = module.exports;',
   },
   footer: { js: 'return module.exports; } });' },
 })
+
+const styleMap = [...stylesheets.entries()]
+  .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  .map(([path, css]) => `${JSON.stringify(path)}: { text: () => ${JSON.stringify(css)} }`)
+  .join(', ')
+const clientOutput = client.outputFiles?.[0]
+if (clientOutput === undefined) throw new Error('client build produced no output')
+const clientCode = clientOutput.text.replace(STYLESHEETS, `{ ${styleMap} }`)
+if (clientCode === clientOutput.text && styleMap.length > 0) throw new Error('client stylesheet placeholder was not replaced')
+await writeFile(join(libDir, 'client.js'), clientCode)
 
 // The other direction of the client contract: every specifier esbuild actually
 // left external must be one this file declared. It cannot fail while `external`

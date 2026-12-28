@@ -39,10 +39,9 @@ export interface SnapshotFile {
   /** The provider's allowances, by model id. */
   readonly quotas?: Record<string, GoQuota>
   /**
-   * The endpoint the snapshot was built against. Disk readings omit it —
-   * they were built for the endpoint in force when they were written — but
-   * a bundled seed must name its endpoint, or it could serve one gateway's
-   * listing to another.
+   * The endpoint the snapshot was built against. Both the disk cache and the
+   * bundled seed name it, so a snapshot for Go cannot be served to Console
+   * (or a custom gateway) after an endpoint switch.
    */
   readonly baseURL?: string
   /** When the catalog was built. */
@@ -116,17 +115,20 @@ export function readSnapshotCache(cacheDir: string | undefined): ParsedSnapshotF
  * @param cacheDir - the plugin's cache directory.
  * @param facts - the facts the build produced.
  * @param quotas - the provider's allowances.
+ * @param baseURL - the endpoint the snapshot was built against.
  */
 export function writeSnapshotCache(
   cacheDir: string | undefined,
   facts: ReadonlyMap<string, ModelFacts>,
   quotas: ReadonlyMap<string, GoQuota>,
+  baseURL?: string,
 ): void {
   if (cacheDir === undefined || facts.size === 0) return
   const file: SnapshotFile = {
     version: CACHE_VERSION,
     facts: Object.fromEntries(facts),
     ...quotas.size === 0 ? {} : { quotas: Object.fromEntries(quotas) },
+    ...baseURL === undefined ? {} : { baseURL },
     updatedAt: Date.now(),
   }
   // fire-and-forget: a cache that cannot be written costs a cold build, not a request.

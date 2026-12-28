@@ -11,7 +11,7 @@
  * @module @dan-ai-studio/dshopencodego/client/Section
  */
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import type { RemoteResult } from '@deepseek-ai/dsh-typert-protocol'
 import type { CatalogReading } from '../catalog/contract.ts'
 import type { DesktopReading } from '../update/contract.ts'
@@ -255,6 +255,62 @@ export const VISIBILITY_WRITE_DELAY_MS = 250
  */
 export const FOLLOW_UP_MS = 5_000
 
+/** Human-readable message from a thrown value or a Remote error object. */
+function messageOf(error: unknown): string {
+  if (error instanceof Error) return error.message
+  if (error !== null && typeof error === 'object' && 'message' in error
+    && typeof (error as { message?: unknown }).message === 'string') {
+    return (error as { message: string }).message
+  }
+  return String(error)
+}
+
+/**
+ * A number setting edited as a local draft and committed on blur / Enter.
+ * Writing on every keystroke made clearing the field send 0 (rejected, then
+ * the controlled value snapped back) and disabled the input mid-edit while
+ * the Host saved each partial number.
+ */
+function NumberSettingRow({ id, label, hint, value, min, max, disabled, onCommit }: {
+  readonly id: string
+  readonly label: string
+  readonly hint: string
+  readonly value: number | string
+  readonly min: number
+  readonly max: number
+  readonly disabled: boolean
+  readonly onCommit: (value: number) => void
+}): React.JSX.Element {
+  const [draft, setDraft] = useState(String(value))
+  useEffect(() => { setDraft(String(value)) }, [value])
+  const commit = (): void => {
+    const parsed = Number(draft)
+    if (draft.trim() === '' || !Number.isFinite(parsed) || parsed < min || parsed > max) {
+      setDraft(String(value))
+      return
+    }
+    if (parsed !== value) onCommit(parsed)
+  }
+  return (
+    <div className={css.row}>
+      <label className={css.hint} htmlFor={id}>{label}</label>
+      <input
+        id={id}
+        className={css.number}
+        type="number"
+        min={min}
+        max={max}
+        disabled={disabled}
+        value={draft}
+        onChange={event => { setDraft(event.target.value) }}
+        onBlur={commit}
+        onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur() }}
+      />
+      <span className={css.hint}>{hint}</span>
+    </div>
+  )
+}
+
 const INITIAL: SectionState = {
   loading: true,
   reading: undefined,
@@ -326,6 +382,8 @@ export class SectionController {
   private visibilityTimer: ReturnType<typeof setTimeout> | undefined
   /** The armed stale-reading follow-up, if one is waiting. */
   private followTimer: ReturnType<typeof setTimeout> | undefined
+  /** Once disposed, async completions must not re-arm timers or writes. */
+  private disposed = false
 
   constructor(services: SectionServices) {
     this.services = services
@@ -354,6 +412,7 @@ export class SectionController {
 
   /** Drop every listener and scope subscription; the slot's effect calls this. */
   dispose(): void {
+    this.disposed = true
     this.listeners.clear()
     for (const dispose of this.disposers.splice(0)) dispose()
     if (this.followTimer !== undefined) {
@@ -399,12 +458,15 @@ export class SectionController {
    * or a disposal lets it lapse.
    */
   private followReading(): void {
+    if (this.disposed) return
     if (this.followTimer !== undefined) return
     const timer = setTimeout(() => {
       this.followTimer = undefined
+      if (this.disposed) return
       void (async () => {
         try {
           const result = await this.services.remote.opencodeGoCatalog.read()
+          if (this.disposed) return
           if (result.ok) {
             this.set({ reading: result.value, failure: undefined })
             if (result.value.cached !== true) return
@@ -412,7 +474,7 @@ export class SectionController {
         } catch {
           // The Host is unreachable: the page keeps its reading and its hint.
         }
-        this.followReading()
+        if (!this.disposed) this.followReading()
       })()
     }, FOLLOW_UP_MS)
     // A composition that never disposes must not be held open by this: the
@@ -769,14 +831,22 @@ export class SectionController {
     const trimmed = value.trim()
     if (trimmed.length === 0) return
     const result = await this.services.remote.credentials.set(API_KEY_REF, trimmed)
-    if (!result.ok) throw result.error
+    if (!result.ok) {
+      this.set({ writeFailure: { kind: 'failed', message: messageOf(result.error) } })
+      return
+    }
+    this.set({ writeFailure: undefined })
     this.set({ saved: true })
     await this.loadKey()
   }
 
   async clearKey(): Promise<void> {
     const result = await this.services.remote.credentials.unset(API_KEY_REF)
-    if (!result.ok) throw result.error
+    if (!result.ok) {
+      this.set({ writeFailure: { kind: 'failed', message: messageOf(result.error) } })
+      return
+    }
+    this.set({ writeFailure: undefined })
     this.set({ saved: false })
     await this.loadKey()
   }
@@ -845,7 +915,10 @@ export class SectionController {
     try {
       let result = await scope.set('modelVisibility', value)
       if (result === false) result = await scope.set('modelVisibility', value)
-      if (result === false) this.set({ writeFailure: { kind: 'rejected' } })
+      if (result === false) {
+        // The optimistic dict was never saved; fall back to what the Host reports.
+        this.set({ writeFailure: { kind: 'rejected' }, settings: settingsOf(scope.getSnapshot().value) })
+      }
     } catch (error: unknown) {
       this.set({
         writeFailure: { kind: 'failed', message: error instanceof Error ? error.message : '' },
@@ -983,9 +1056,17 @@ export class SectionController {
     this.set({ saving: true })
     try {
       const result = await operation()
-      // A `false` answer is a rejected write, not a saved one.
-      if (result === false) this.set({ failure: 'the settings write was rejected' })
-      else onAccepted?.()
+      // A `false` answer is a rejected write, not a saved one. Settings
+      // failures go through writeFailure so the page does not mislabel them
+      // as a stale catalog.
+      if (result === false) {
+        this.set({ writeFailure: { kind: 'rejected' } })
+      } else {
+        this.set({ writeFailure: undefined })
+        onAccepted?.()
+      }
+    } catch (error: unknown) {
+      this.set({ writeFailure: { kind: 'failed', message: messageOf(error) } })
     } finally {
       this.set({ saving: false })
     }
@@ -1231,11 +1312,16 @@ export function Section({ controller, t, getLocale, openRequestLog }: SectionInj
   // Whether the last attempt to open the request-log page failed. A button
   // that silently does nothing is worse than one that says it could not.
   const [logOpenFailed, setLogOpenFailed] = useState(false)
+  const [actionError, setActionError] = useState<string | undefined>(undefined)
 
   const act = useCallback(async (operation: () => Promise<void>): Promise<void> => {
     setBusy(true)
+    setActionError(undefined)
     try {
       await operation()
+    } catch (error: unknown) {
+      // Never let a button's rejection become an unhandled promise; say why.
+      setActionError(messageOf(error))
     } finally {
       setBusy(false)
     }
@@ -1251,15 +1337,18 @@ export function Section({ controller, t, getLocale, openRequestLog }: SectionInj
   const visibility = state.settings?.modelVisibility ?? {}
   const goPlan = state.settings?.goPlan ?? 'go'
   const editable = state.writable && state.settings !== undefined
-  const rows = reading === undefined
-    ? []
-    : visibleModels(reading.models, state.filter, visibility, getLocale?.(), goPlan)
+  const locale = getLocale?.()
+  const rows = useMemo(
+    () => reading === undefined ? [] : visibleModels(reading.models, state.filter, visibility, locale, goPlan),
+    [reading, state.filter, visibility, locale, goPlan],
+  )
   const hidden = reading === undefined ? 0 : reading.models.length - rows.length
   return <section className={css.root}>
     <h2 className={css.title}>{t('nav')}</h2>
     <p className={css.hint}>{t('intro')}</p>
     <UpdateBanner controller={controller} t={t} busy={busy} act={act} update={state.update} />
     <DesktopBanner controller={controller} t={t} busy={busy} act={act} desktop={state.desktop} />
+    {actionError !== undefined && <p className={css.warn}>{t('writeFailed')}: {actionError}</p>}
 
     <div className={css.block}>
       <div className={css.row}>
@@ -1367,48 +1456,36 @@ export function Section({ controller, t, getLocale, openRequestLog }: SectionInj
       {reading !== undefined && reading.cached === true && (
         <p className={css.hint}>{t('catalogRefreshing')}</p>
       )}
-      <div className={css.row}>
-        <label className={css.hint} htmlFor="dshopencodego-refresh">{t('refreshLabel')}</label>
-        <input
-          id="dshopencodego-refresh"
-          className={css.number}
-          type="number"
-          min={1}
-          max={7 * 24 * 60}
-          disabled={!editable || state.saving}
-          value={state.settings?.refreshMinutes ?? ''}
-          onChange={event => { void controller.setRefreshMinutes(Number(event.target.value)) }}
-        />
-        <span className={css.hint}>{t('refreshHint')}</span>
-      </div>
-      <div className={css.row}>
-        <label className={css.hint} htmlFor="dshopencodego-keepalive">{t('keepAliveLabel')}</label>
-        <input
-          id="dshopencodego-keepalive"
-          className={css.number}
-          type="number"
-          min={1}
-          max={MAX_KEEP_ALIVE_TIMEOUT_SECONDS}
-          disabled={!editable || state.saving}
-          value={state.settings === undefined ? '' : Math.round(state.settings.keepAliveTimeoutMs / 1000)}
-          onChange={event => { void controller.setKeepAliveTimeoutSeconds(Number(event.target.value)) }}
-        />
-        <span className={css.hint}>{t('keepAliveHint')}</span>
-      </div>
-      <div className={css.row}>
-        <label className={css.hint} htmlFor="dshopencodego-connect">{t('connectTimeoutLabel')}</label>
-        <input
-          id="dshopencodego-connect"
-          className={css.number}
-          type="number"
-          min={1}
-          max={MAX_CONNECT_TIMEOUT_SECONDS}
-          disabled={!editable || state.saving}
-          value={state.settings === undefined ? '' : Math.round(state.settings.connectTimeoutMs / 1000)}
-          onChange={event => { void controller.setConnectTimeoutSeconds(Number(event.target.value)) }}
-        />
-        <span className={css.hint}>{t('connectTimeoutHint')}</span>
-      </div>
+      <NumberSettingRow
+        id="dshopencodego-refresh"
+        label={t('refreshLabel')}
+        hint={t('refreshHint')}
+        value={state.settings?.refreshMinutes ?? ''}
+        min={1}
+        max={7 * 24 * 60}
+        disabled={!editable || state.saving}
+        onCommit={value => { void controller.setRefreshMinutes(value) }}
+      />
+      <NumberSettingRow
+        id="dshopencodego-keepalive"
+        label={t('keepAliveLabel')}
+        hint={t('keepAliveHint')}
+        value={state.settings === undefined ? '' : Math.round(state.settings.keepAliveTimeoutMs / 1000)}
+        min={1}
+        max={MAX_KEEP_ALIVE_TIMEOUT_SECONDS}
+        disabled={!editable || state.saving}
+        onCommit={value => { void controller.setKeepAliveTimeoutSeconds(value) }}
+      />
+      <NumberSettingRow
+        id="dshopencodego-connect"
+        label={t('connectTimeoutLabel')}
+        hint={t('connectTimeoutHint')}
+        value={state.settings === undefined ? '' : Math.round(state.settings.connectTimeoutMs / 1000)}
+        min={1}
+        max={MAX_CONNECT_TIMEOUT_SECONDS}
+        disabled={!editable || state.saving}
+        onCommit={value => { void controller.setConnectTimeoutSeconds(value) }}
+      />
       <div className={css.row}>
         <label className={css.hint} htmlFor="dshopencodego-plan">{t('goPlanLabel')}</label>
         <select
@@ -1463,20 +1540,16 @@ export function Section({ controller, t, getLocale, openRequestLog }: SectionInj
         </label>
         <span className={css.hint}>{t('requestLogDebugHint')}</span>
       </div>
-      <div className={css.row}>
-        <label className={css.hint} htmlFor="dshopencodego-requestlog-max">{t('requestLogMaxEntries')}</label>
-        <input
-          id="dshopencodego-requestlog-max"
-          className={css.number}
-          type="number"
-          min={MIN_REQUEST_LOG_MAX_ENTRIES}
-          max={MAX_REQUEST_LOG_MAX_ENTRIES}
-          disabled={!editable || state.saving}
-          value={state.settings?.requestLogMaxEntries ?? ''}
-          onChange={event => { void act(async () => { await controller.setRequestLogMaxEntries(Number(event.target.value)) }) }}
-        />
-        <span className={css.hint}>{t('requestLogMaxEntriesHint')}</span>
-      </div>
+      <NumberSettingRow
+        id="dshopencodego-requestlog-max"
+        label={t('requestLogMaxEntries')}
+        hint={t('requestLogMaxEntriesHint')}
+        value={state.settings?.requestLogMaxEntries ?? ''}
+        min={MIN_REQUEST_LOG_MAX_ENTRIES}
+        max={MAX_REQUEST_LOG_MAX_ENTRIES}
+        disabled={!editable || state.saving}
+        onCommit={value => { void act(async () => { await controller.setRequestLogMaxEntries(value) }) }}
+      />
       {/* The opener lives next to the switch that owns it: with the log
           off the sidebar entry and the conversation tab are unregistered,
           so a button that leads nowhere would be worse than none. */}

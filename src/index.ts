@@ -216,6 +216,26 @@ export function apply(ctx: Context, raw?: unknown): void {
     config: current,
     resolveApiKey,
     fetch: gatewayRequest,
+    sessionLineage: (sessionId) => {
+      type LineageAgent = { session?: { header?: { parentSession?: unknown } } }
+      let registry: { get(id: unknown): LineageAgent | undefined } | undefined
+      try {
+        registry = ctx.get('agents') as { get(id: unknown): LineageAgent | undefined } | undefined
+      } catch {
+        return undefined
+      }
+      if (registry === undefined) return undefined
+      let currentId = sessionId
+      let parent: string | undefined
+      for (let depth = 0; depth < 64; depth += 1) {
+        const next = registry.get(currentId)?.session?.header?.parentSession
+        if (typeof next !== 'string' || next.length === 0 || next === currentId) break
+        if (parent === undefined) parent = next
+        currentId = next
+      }
+      if (currentId === sessionId) return undefined
+      return { root: currentId, ...parent === undefined ? {} : { parent } }
+    },
     ...cacheDir === undefined ? {} : { cacheDir },
     imageAccess: {
       resolveAttachments: () => ctx.get('attachments'),
@@ -363,7 +383,11 @@ export function apply(ctx: Context, raw?: unknown): void {
    * registered after this one. The official adapter plugin contains its own
    * listener failures the same way (`llm-pi-ai/src/index.ts:315-321`).
    */
+  // Every evaluation advances this generation. An older credential read that
+  // settles after a newer one must not resurrect a stale route state.
+  let syncGeneration = 0
   const syncRoute = (): void => {
+    const generation = ++syncGeneration
     try {
       const facts = registrationFacts()
       if (facts !== registeredFacts) {
@@ -375,13 +399,16 @@ export function apply(ctx: Context, raw?: unknown): void {
       const credentials = ctx.get('credentials')
       const ref = current().apiKeyEnv
       if (credentials === undefined) {
-        applyRoute(launchEnvironmentOf(ctx).get(ref)?.value !== undefined)
+        const value = launchEnvironmentOf(ctx).get(ref)?.value
+        // Resolve requires a non-empty key; an exported empty variable must not
+        // advertise a route whose every request would fail with MISSING_CREDENTIAL.
+        applyRoute(value !== undefined && value.length > 0)
         return
       }
       void credentials.describe(credentialRef(ref))
         .then((info) => {
           // An answer applies only while it still answers for the reference in force.
-          if (ref === current().apiKeyEnv) applyRoute(info.configured)
+          if (generation === syncGeneration && ref === current().apiKeyEnv) applyRoute(info.configured)
         })
         .catch((error: unknown) => {
           ctx.logger.error(`dshopencodego: credential describe failed; keeping the previous route state (${String(error)})`)

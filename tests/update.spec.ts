@@ -149,3 +149,25 @@ describe('OpencodeGoUpdateService', () => {
     }
   })
 })
+
+describe('failed update lookup cache', () => {
+  it('retries a failed lookup after the short failure window instead of caching it for six hours', async () => {
+    let at = 0
+    let calls = 0
+    let online = false
+    const fetchImpl = (async () => {
+      calls += 1
+      if (!online) throw new Error('offline')
+      return new Response(JSON.stringify({ version: '0.2.0' }), { status: 200 })
+    }) as unknown as typeof fetch
+    const checker = createUpdateChecker({ currentVersion: '0.1.22', fetchImpl, now: () => at })
+    expect((await checker.check()).checked).toBe(false)
+    at += 10_000
+    expect((await checker.check()).checked).toBe(false)
+    expect(calls).toBe(1)
+    at += 40_000
+    online = true
+    expect(await checker.check()).toMatchObject({ checked: true, latest: '0.2.0' })
+    expect(calls).toBe(2)
+  })
+})

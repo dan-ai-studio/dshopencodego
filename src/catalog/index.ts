@@ -304,6 +304,10 @@ export class OpencodeGoCatalog {
   private gatewayQuotas: ReadonlyMap<string, GoQuota> | undefined
   /** Ids that already forced a revalidation, with the time they did. */
   private readonly probedAt = new Map<string, number>()
+  /** When any unknown id last forced a revalidation, for the global throttle. */
+  private lastProbeAt = 0
+  /** The build in flight, and whether a caller forced it. */
+  private pendingKind: 'background' | 'forced' | undefined
   /** The background refresh, kept so a caller can wait for it to be over. */
   private backgroundRefresh: Promise<unknown> | undefined
   /** When the last background refresh was started, for the back-off. */
@@ -366,22 +370,31 @@ export class OpencodeGoCatalog {
         return Promise.resolve(this.served)
       }
     }
-    if (this.pending === undefined) {
-      // A forced refresh is still an attempt, and it is recorded as one.
-      //
-      // Without this, a refresh a human just asked for that failed would be
-      // followed immediately by the background retry asking the same question
-      // again — the back-off would only ever govern the attempts nobody
-      // asked for. A human may ask again at any time: the forced path never
-      // waits for the back-off.
-      this.lastRefreshAttemptAt = Date.now()
-      this.pending = this.build(signal)
-        .then((snapshot) => {
-          this.served = snapshot
-          return snapshot
-        })
-        .finally(() => { this.pending = undefined })
+    if (this.pending !== undefined) {
+      // A forced caller must not be answered with an older background build:
+      // that build uses retry=false and may predate the click. Wait for it,
+      // then run the forced build. Concurrent forced callers share one.
+      if (this.pendingKind === 'forced') return this.pending
+      return this.pending.then(() => this.snapshot(true, signal), () => this.snapshot(true, signal))
     }
+    // A forced refresh is still an attempt, and it is recorded as one.
+    //
+    // Without this, a refresh a human just asked for that failed would be
+    // followed immediately by the background retry asking the same question
+    // again — the back-off would only ever govern the attempts nobody
+    // asked for. A human may ask again at any time: the forced path never
+    // waits for the back-off.
+    this.lastRefreshAttemptAt = Date.now()
+    this.pendingKind = 'forced'
+    this.pending = this.build(signal)
+      .then((snapshot) => {
+        this.served = snapshot
+        return snapshot
+      })
+      .finally(() => {
+        this.pending = undefined
+        this.pendingKind = undefined
+      })
     return this.pending
   }
 
@@ -407,7 +420,11 @@ export class OpencodeGoCatalog {
         this.served = snapshot
         return snapshot
       })
-      .finally(() => { this.pending = undefined })
+      .finally(() => {
+        this.pending = undefined
+        this.pendingKind = undefined
+      })
+    this.pendingKind = 'background'
     this.pending = refresh
     // Kept apart from `pending`, which the next build clears: this is the
     // promise a caller can wait on to know the background work is over.
@@ -465,7 +482,7 @@ export class OpencodeGoCatalog {
    */
   private readRememberedSnapshot(): CatalogSnapshot | undefined {
     const remembered = readSnapshotCache(this.options.cacheDir)
-    if (remembered !== undefined) return this.presentRemembered(remembered)
+    if (remembered !== undefined && remembered.baseURL === this.options.baseURL) return this.presentRemembered(remembered)
     const seed = parseSnapshotFile(this.options.seed)
     if (seed === undefined) return undefined
     if (seed.baseURL !== this.options.baseURL) return undefined
@@ -524,8 +541,15 @@ export class OpencodeGoCatalog {
    * @returns true when the id may force a revalidation now.
    */
   private mayProbe(id: string): boolean {
+    const now = Date.now()
     const last = this.probedAt.get(id)
-    return last === undefined || Date.now() - last >= UNKNOWN_MODEL_PROBE_COOLDOWN_MS
+    if (last !== undefined && now - last < UNKNOWN_MODEL_PROBE_COOLDOWN_MS) return false
+    // A burst of different retired ids (an old session resuming several) must
+    // not trigger one full catalog rebuild per id; one probe per cooldown
+    // window is enough to discover any newly published model.
+    if (now - this.lastProbeAt < UNKNOWN_MODEL_PROBE_COOLDOWN_MS) return false
+    this.lastProbeAt = now
+    return true
   }
 
   /**
@@ -541,8 +565,8 @@ export class OpencodeGoCatalog {
     const readDocument = this.options.readDocument
       ?? ((inner?: AbortSignal) => fetchGoDocument(inner, { cacheDir: this.options.cacheDir }))
     const [listingResult, metadata, documentation] = await Promise.allSettled([
-      fetchModelListing(this.options.baseURL, undefined, this.options.fetch?.()),
-      this.refreshMetadata(builtin, retry),
+      fetchModelListing(this.options.baseURL, signal, this.options.fetch?.()),
+      this.refreshMetadata(builtin, retry, signal),
       readDocument(signal),
     ])
     // A gateway that answers 200 with an empty listing — because its schema
@@ -646,6 +670,7 @@ export class OpencodeGoCatalog {
       this.options.cacheDir,
       snapshot.facts,
       this.document?.quotas ?? new Map(),
+      this.options.baseURL,
     )
     return snapshot
   }
@@ -822,7 +847,9 @@ export class OpencodeGoCatalog {
   private async readMetadataDocument(
     builtin: ReadonlyMap<string, Model<Api>>,
     conditional = true,
+    signal?: AbortSignal,
   ): Promise<ReturnType<typeof readOnlineMetadata>> {
+    const timeout = AbortSignal.timeout(MODEL_METADATA_TIMEOUT_MS)
     const response = await fetch(MODEL_METADATA_URL, {
       redirect: 'error',
       headers: {
@@ -831,7 +858,7 @@ export class OpencodeGoCatalog {
         'cache-control': 'no-cache',
         ...conditional && this.metadataETag !== undefined ? { 'if-none-match': this.metadataETag } : {},
       },
-      signal: AbortSignal.timeout(MODEL_METADATA_TIMEOUT_MS),
+      signal: signal === undefined ? timeout : AbortSignal.any([signal, timeout]),
     })
     if (response.status === 304) {
       await response.body?.cancel().catch(() => {})
@@ -854,7 +881,7 @@ export class OpencodeGoCatalog {
       }
       // Neither: the ETag outlived the facts it belongs to. Ask again
       // without the condition, so the registry sends the document.
-      return this.readMetadataDocument(builtin, false)
+      return this.readMetadataDocument(builtin, false, signal)
     }
     if (!response.ok) {
       await response.body?.cancel().catch(() => {})
@@ -892,14 +919,29 @@ export class OpencodeGoCatalog {
   private async refreshMetadata(
     builtin: ReadonlyMap<string, Model<Api>>,
     retry: boolean,
+    signal?: AbortSignal,
   ): Promise<ReturnType<typeof readOnlineMetadata>> {
     try {
-      return await this.readMetadataDocument(builtin)
+      return await this.readMetadataDocument(builtin, true, signal)
     } catch (first: unknown) {
       if (!retry) throw first
-      await new Promise<void>(resolve => { setTimeout(resolve, METADATA_RETRY_DELAY_MS) })
+      await new Promise<void>((resolve, reject) => {
+        if (signal?.aborted === true) {
+          reject(signal.reason)
+          return
+        }
+        const onAbort = (): void => {
+          clearTimeout(timer)
+          reject(signal?.reason)
+        }
+        const timer = setTimeout(() => {
+          signal?.removeEventListener('abort', onAbort)
+          resolve()
+        }, METADATA_RETRY_DELAY_MS)
+        signal?.addEventListener('abort', onAbort, { once: true })
+      })
       try {
-        return await this.readMetadataDocument(builtin)
+        return await this.readMetadataDocument(builtin, true, signal)
       } catch (second: unknown) {
         // The first reason is the one that happened first, and it is usually
         // the more specific one; the second is appended because it may differ.

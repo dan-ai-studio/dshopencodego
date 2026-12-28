@@ -175,6 +175,7 @@ describe('the bundled seed', () => {
         version: 1,
         facts: { 'disk-model': fact('disk-model') },
         updatedAt: diskUpdatedAt,
+        baseURL: server.baseURL,
       }))
       const catalog = catalogFor({
         baseURL: server.baseURL,
@@ -204,6 +205,7 @@ describe('the bundled seed', () => {
         version: 1,
         facts: { 'old-model': fact('old-model') },
         updatedAt: oldTime,
+        baseURL: server.baseURL,
       }))
       // A seven-day TTL would call this fresh: only the one-day ceiling
       // makes it stale enough to refresh in the background.

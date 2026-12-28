@@ -238,7 +238,7 @@ describe('settings catalog reading', () => {
 
   it('round-trips through the wire validator', () => {
     const reading = {
-      models: [{ id: 'glm-5.3', name: 'GLM-5.3', contextWindow: 1000, maxTokens: 100, protocolSource: 'builtin' as const, assumedLimits: false }],
+      models: [{ id: 'glm-5.3', name: 'GLM-5.3', contextWindow: 1000, maxTokens: 100, protocolSource: 'builtin' as const, assumedLimits: false, recommended: true }],
       stale: false,
       degradations: [],
       fetchedAtMs: 1,

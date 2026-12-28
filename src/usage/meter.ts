@@ -16,6 +16,15 @@
 import type { TokenUsage } from '@deepseek-ai/dsh-llm'
 import type { GatewayTelemetry } from '../gateway-usage.ts'
 
+/** Gateway-billed token counts accumulated across calls. */
+export interface BilledTokenTotals {
+  readonly input: number
+  readonly output: number
+  readonly reasoning?: number
+  readonly cacheRead?: number
+  readonly cacheWrite?: number
+}
+
 /** Token counts and call count for one model, or for every model. */
 export interface MeterTotals {
   readonly calls: number
@@ -45,6 +54,10 @@ export interface MeterTotals {
   readonly gatewayAllowanceUsd?: number
   /** Most recently reported billing source (`go`, `go-plus`, `go-teams`, …). */
   readonly billingSource?: string
+  /** True when any counted gateway charge was an estimate rather than a charge. */
+  readonly gatewayEstimated?: boolean
+  /** Tokens the gateway reported as billed, summed across calls. */
+  readonly gatewayBilledTokens?: BilledTokenTotals
 }
 
 /** One model's share of the since-boot meter. */
@@ -97,6 +110,21 @@ function add(totals: MeterTotals, usage: TokenUsage, telemetry?: GatewayTelemetr
   const gatewayListCostUsd = sum(totals.gatewayListCostUsd, telemetry?.listCostUsd)
   const gatewayAllowanceUsd = sum(totals.gatewayAllowanceUsd, telemetry?.allowanceUsd)
   const billingSource = telemetry?.billingSource ?? totals.billingSource
+  const gatewayEstimated = totals.gatewayEstimated === true || telemetry?.estimated === true ? true : undefined
+  const nextBilled = telemetry?.billedTokens
+  const previousBilled = totals.gatewayBilledTokens
+  const billedReasoning = sum(previousBilled?.reasoning, nextBilled?.reasoning)
+  const billedCacheRead = sum(previousBilled?.cacheRead, nextBilled?.cacheRead)
+  const billedCacheWrite = sum(previousBilled?.cacheWrite, nextBilled?.cacheWrite)
+  const gatewayBilledTokens = nextBilled === undefined && previousBilled === undefined
+    ? undefined
+    : {
+        input: sum(previousBilled?.input, nextBilled?.input) ?? 0,
+        output: sum(previousBilled?.output, nextBilled?.output) ?? 0,
+        ...billedReasoning === undefined ? {} : { reasoning: billedReasoning },
+        ...billedCacheRead === undefined ? {} : { cacheRead: billedCacheRead },
+        ...billedCacheWrite === undefined ? {} : { cacheWrite: billedCacheWrite },
+      }
   return {
     calls: totals.calls + 1,
     inputTokens,
@@ -113,6 +141,8 @@ function add(totals: MeterTotals, usage: TokenUsage, telemetry?: GatewayTelemetr
     ...gatewayListCostUsd === undefined ? {} : { gatewayListCostUsd },
     ...gatewayAllowanceUsd === undefined ? {} : { gatewayAllowanceUsd },
     ...billingSource === undefined ? {} : { billingSource },
+    ...gatewayEstimated === undefined ? {} : { gatewayEstimated },
+    ...gatewayBilledTokens === undefined ? {} : { gatewayBilledTokens },
   }
 }
 

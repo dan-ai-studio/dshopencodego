@@ -121,6 +121,28 @@ async function serveRefusing(address: string, port: number, body: string): Promi
   return { port: bound.port, hits: () => hits, close: bound.close }
 }
 
+/**
+ * A server that accepts a connection, reads the request head, then resets
+ * the socket. This is the ambiguous shape a reused keep-alive socket can hit:
+ * the peer may already have accepted the body before the reset surfaces.
+ */
+async function serveResetting(address: string, port: number): Promise<Loop> {
+  let connections = 0
+  const server = createNetServer((socket) => {
+    connections += 1
+    socket.once('data', () => { socket.destroy() })
+  })
+  await new Promise<void>((resolve, reject) => {
+    server.once('error', reject)
+    server.listen(port, address, () => { resolve() })
+  })
+  return {
+    port: (server.address() as AddressInfo).port,
+    hits: () => connections,
+    close: () => new Promise<void>(resolve => { server.close(() => { resolve() }) }),
+  }
+}
+
 /** The servers this file opened, closed after each case. */
 const opened: Loop[] = []
 
@@ -245,6 +267,39 @@ describe('pinning', () => {
     // And the address is remembered, so the next request does not pay for it
     // a second time.
     expect(isPinSpent(pin)).toBe(true)
+  })
+
+  it('does not resend a POST after the peer resets an accepted connection', async () => {
+    const system = await serveOn('::1', 0, 'system')
+    opened.push(system)
+    const resetting = await serveResetting('127.0.0.2', system.port)
+    opened.push(resetting)
+
+    const base = `http://localhost:${system.port}`
+    const pin = resolveGatewayPin({ localhost: '127.0.0.2' }, base)
+    const request = gatewayFetch(pin, KEEP_ALIVE_MS)
+
+    await expect(request(`${base}/v1/chat/completions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ model: 'glm-5.3', messages: [] }),
+    })).rejects.toThrow()
+    expect(system.hits()).toBe(0)
+    expect(isPinSpent(pin)).toBe(false)
+    expect(resetting.hits()).toBe(1)
+  })
+
+  it('still falls back a GET after the pinned peer resets the connection', async () => {
+    const system = await serveOn('::1', 0, 'system')
+    opened.push(system)
+    const resetting = await serveResetting('127.0.0.2', system.port)
+    opened.push(resetting)
+
+    const base = `http://localhost:${system.port}`
+    const pin = resolveGatewayPin({ localhost: '127.0.0.2' }, base)
+    const response = await gatewayFetch(pin, KEEP_ALIVE_MS)(`${base}/`)
+    expect(await response.text()).toBe('system')
+    expect(system.hits()).toBe(1)
   })
 
   it('falls back when the edge refuses the name', async () => {

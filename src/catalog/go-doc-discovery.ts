@@ -25,6 +25,7 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { readBoundedText } from './json-response.ts'
 
 /** The provider's repository, as the file listing API exposes it. */
 const DISCOVERY_URL = 'https://api.github.com/repos/anomalyco/opencode/git/trees/dev?recursive=1'
@@ -176,8 +177,9 @@ export async function discoverDocumentPaths(
       signal: signal === undefined ? timeout : AbortSignal.any([signal, timeout]),
     })
     if (!response.ok) return []
-    const body = await response.text()
-    if (body.length > DISCOVERY_MAX_BYTES) return []
+    // Stream-accumulate against the byte cap; response.text() would buffer an
+    // arbitrarily large listing in memory before the length check.
+    const body = await readBoundedText(response, DISCOVERY_MAX_BYTES)
     const listing = JSON.parse(body) as { tree?: { path?: string }[] }
     const paths = (listing.tree ?? [])
       .map(entry => entry.path)
@@ -232,7 +234,22 @@ export function rememberPaths(
   if (cacheDir === undefined || discovered.length === 0) return merged
   try {
     mkdirSync(cacheDir, { recursive: true })
-    const file: CacheFile = { version: CACHE_VERSION, paths: merged, updatedAt: Date.now() }
+    // Preserve the last attempt recorded by rememberAttempt: this write
+    // replaces the same file, and dropping the stamp would make the cooldown
+    // forget a discovery that just spent the GitHub rate budget.
+    let lastAttemptAt: number | undefined
+    try {
+      const previous = JSON.parse(readFileSync(join(cacheDir, CACHE_FILE), 'utf8')) as Partial<CacheFile>
+      if (typeof previous.lastAttemptAt === 'number') lastAttemptAt = previous.lastAttemptAt
+    } catch {
+      // No previous file: nothing to preserve.
+    }
+    const file: CacheFile = {
+      version: CACHE_VERSION,
+      paths: merged,
+      updatedAt: Date.now(),
+      ...lastAttemptAt === undefined ? {} : { lastAttemptAt },
+    }
     writeFileSync(join(cacheDir, CACHE_FILE), `${JSON.stringify(file, null, 2)}\n`, 'utf8')
   } catch {
     // A cache directory that cannot be written costs a rediscovery, nothing more.

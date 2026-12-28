@@ -190,7 +190,18 @@ function ActiveUsage({
         {(meter.totals.gatewayCalls ?? 0) > 0 && <>
           {meter.totals.gatewayCostUsd !== undefined && <div className={css.row}>
             <span>{t('usageGatewayCost')}</span>
-            <strong>{formatUsd(meter.totals.gatewayCostUsd)}</strong>
+            <strong>
+              {formatUsd(meter.totals.gatewayCostUsd)}
+              {meter.totals.gatewayEstimated === true ? ` (${t('usageEstimated')})` : ''}
+            </strong>
+          </div>}
+          {meter.totals.gatewayBilledTokens !== undefined && <div className={css.row}>
+            <span>{t('usageGatewayBilledTokens')}</span>
+            <strong>
+              {(meter.totals.gatewayBilledTokens.input + meter.totals.gatewayBilledTokens.output
+                + (meter.totals.gatewayBilledTokens.cacheRead ?? 0)
+                + (meter.totals.gatewayBilledTokens.cacheWrite ?? 0)).toLocaleString(getLocale?.())}
+            </strong>
           </div>}
           {meter.totals.gatewayAllowanceUsd !== undefined && <div className={css.row}>
             <span>{t('usageGatewayAllowance')}</span>

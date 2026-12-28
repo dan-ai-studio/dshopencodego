@@ -56,6 +56,7 @@ import { isModelEnabled, recommendedIds } from './models.ts'
 import { goQuotaFor } from './go-limits.ts'
 import { estimateInputTokens, resolveFittedMaxTokens } from './context-fit.ts'
 import { providerHeaders } from './session-header.ts'
+import type { SessionLineage } from './session-header.ts'
 import { gzipRequestInit, isOfficialOpenCodeHost } from './request-encoding.ts'
 import { observeGatewayTelemetry } from './gateway-usage.ts'
 import type { GatewayTelemetry } from './gateway-usage.ts'
@@ -246,6 +247,11 @@ export interface OpencodeGoAdapterOptions {
    * boolean read per request and constructs nothing.
    */
   readonly requestLog?: RequestRecorder
+  /**
+   * Resolve a session's lineage from the Host registry, when available.
+   * Root sessions return undefined (affinity is the session id itself).
+   */
+  readonly sessionLineage?: (sessionId: string) => SessionLineage | undefined
 }
 
 /** The catalog and the configuration facts it was built from. */
@@ -445,7 +451,8 @@ export class OpencodeGoAdapter extends LlmAdapter {
     const containsImage = options.messages.some(message => contentHasImage(message.content))
     // `headers` is computed once here and reused below, so the allowlisted
     // values the recorder takes are the exact ones sent on the wire.
-    const headers = providerHeaders(options.sessionId === undefined ? undefined : String(options.sessionId))
+    const sessionId = options.sessionId === undefined ? undefined : String(options.sessionId)
+    const headers = providerHeaders(sessionId, sessionId === undefined ? undefined : this.options.sessionLineage?.(sessionId))
     // The image share is estimated before conversion, from the same blocks
     // the conversion will send: sizes here are the attachment service's
     // stored bytes, capped the way preparation caps them.
@@ -660,15 +667,28 @@ export class OpencodeGoAdapter extends LlmAdapter {
     const requestFetch = (): typeof fetch => {
       const base = fetchFactory === undefined ? globalThis.fetch : fetchFactory()
       return (async (input: Parameters<typeof fetch>[0], init?: RequestInit): Promise<Response> => {
+        // Record the uncompressed body size. The logged image estimate is in
+        // uncompressed base64 bytes too; measuring after gzip made
+        // `requestBytes - imageBytes` read as zero or negative text bytes.
+        const rawBytes = bodyBytes(init?.body)
         const wire = gzip ? await gzipRequestInit(init) : init
         const response = await base(input, wire)
-        span?.request(typeof wire?.method === 'string' ? wire.method : 'POST', requestUrl(input), bodyBytes(wire?.body))
+        span?.request(
+          typeof wire?.method === 'string' ? wire.method : 'POST',
+          requestUrl(input),
+          rawBytes ?? bodyBytes(wire?.body),
+        )
         span?.status(response.status)
         if (response.ok) telemetryPromise = observeGatewayTelemetry(response)
         return response
       }) as typeof fetch
     }
 
+    // Set once the span's terminal outcome is written. The stream loop's own
+    // finally cannot tell a thrown timeout/stream error from a caller that
+    // stopped consuming, so only the outer catch and the finish chunk record
+    // the outcome; the outer finally marks a genuinely abandoned stream.
+    let spanOutcomeRecorded = false
     try {
       if (containsImage && !model.input.includes('image')) {
         throw new LlmError(`opencode-go model "${model.id}" does not support image input`, 'UNSUPPORTED_CONTENT')
@@ -785,17 +805,13 @@ export class OpencodeGoAdapter extends LlmAdapter {
               ok ? undefined : (reason as { failure?: { code?: string } }).failure?.code,
               usage,
             )
+            spanOutcomeRecorded = true
           }
           yield result.value
         }
       } finally {
         if (!exhausted) {
           timedOut = timeoutOf(watchdog.signal, 'LLM_STREAM_IDLE_TIMEOUT') !== undefined
-          // The caller stopped consuming before the terminal event: without
-          // this the request would leave a running row behind and no
-          // completion behind it. `finish` is idempotent, so paths that
-          // already closed the span (errors above) are untouched.
-          span?.finish(false, 'ABORTED')
           consumer.abort('opencode-go stream consumer stopped')
           try {
             // The deadline owns a demand the iterator may never settle, and an
@@ -813,17 +829,23 @@ export class OpencodeGoAdapter extends LlmAdapter {
       }
     } catch (error: unknown) {
       if (timedOut || timeoutOf(watchdog.signal, 'LLM_STREAM_IDLE_TIMEOUT') !== undefined) {
+        spanOutcomeRecorded = true
         span?.finish(false, 'TIMEOUT')
         throw new LlmError('opencode-go stream idle timeout', 'TIMEOUT', { cause: error })
       }
       if (options.signal?.aborted) {
+        spanOutcomeRecorded = true
         span?.finish(false, 'ABORTED')
         throw new LlmError('opencode-go request aborted by caller', 'ABORTED', { cause: error })
       }
+      spanOutcomeRecorded = true
       span?.finish(false, error instanceof LlmError ? error.code : undefined)
       throw error
     } finally {
       consumer.abort('opencode-go stream consumer stopped')
+      // Reached without an error or a terminal finish chunk: the caller
+      // stopped consuming before the stream ended.
+      if (!spanOutcomeRecorded) span?.finish(false, 'ABORTED')
     }
   }
 }

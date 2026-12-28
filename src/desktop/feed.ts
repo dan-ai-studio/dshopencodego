@@ -39,6 +39,9 @@ export const DESKTOP_FEED_URL = DESKTOP_FEED_FALLBACK_URL
 /** How long one reading answers for before the feed is asked again. */
 export const DESKTOP_CACHE_MS = 6 * 60 * 60 * 1000
 
+/** Failed desktop lookups are retried after a short pause, not the 6h success window. */
+const DESKTOP_FAILURE_CACHE_MS = 30_000
+
 /** Bound on one feed round trip; expiry fails silent, never throws. */
 export const DESKTOP_TIMEOUT_MS = 10_000
 
@@ -304,7 +307,8 @@ export function createDesktopFeedReader(deps: DesktopFeedDeps = {}): {
   return {
     read(force = false): Promise<DesktopReading> {
       const url = currentSource().url
-      if (!force && cached !== undefined && cachedUrl === url && now() - cached.checkedAt < DESKTOP_CACHE_MS) {
+      if (!force && cached !== undefined && cachedUrl === url
+        && now() - cached.checkedAt < (cached.checked ? DESKTOP_CACHE_MS : DESKTOP_FAILURE_CACHE_MS)) {
         return Promise.resolve(cached)
       }
       inflight ??= lookup().then((reading) => {

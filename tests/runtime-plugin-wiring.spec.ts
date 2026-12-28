@@ -255,15 +255,19 @@ describe('discovery cancellation', () => {
       expect(documentSignals.every(signal => !signal.aborted)).toBe(true)
 
       controller.abort()
+      // Cancellation reaches every source, not just the documentation read:
+      // the discovery settles promptly by rejecting instead of waiting for
+      // listing/metadata timeouts to expire.
       const settled = await Promise.race([
-        pending,
-        new Promise((_resolve, reject) => {
-          setTimeout(() => { reject(new Error('discovery did not settle after the caller aborted')) }, 2000)
+        pending.then(
+          () => ({ kind: 'resolved' as const }),
+          (error: unknown) => ({ kind: 'rejected' as const, error }),
+        ),
+        new Promise<{ kind: 'hung' }>(resolve => {
+          setTimeout(() => { resolve({ kind: 'hung' }) }, 2000)
         }),
       ])
-      // The cancelled documentation read degrades to the retained seed; the
-      // listing still answers, so discovery completes rather than hanging.
-      expect((settled as { id: string }[]).map(model => model.id)).toContain('glm-5.3')
+      expect(settled.kind).toBe('rejected')
       expect(documentSignals.every(signal => signal.aborted)).toBe(true)
     } finally {
       spy.mockRestore()

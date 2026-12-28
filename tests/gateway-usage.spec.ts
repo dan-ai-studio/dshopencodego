@@ -43,6 +43,26 @@ describe('gateway telemetry parsing', () => {
     expect(extractGatewayTelemetry({ usage: [{ opencode: { allowance: 0.2 } }] })).toMatchObject({ allowanceUsd: 0.2 })
   })
 
+  it('reads the estimated flag and gateway-billed tokens from the usage extension', () => {
+    expect(parseGatewayTelemetryValue({
+      cost: 0.25,
+      opencode: {
+        billing_source: 'byok',
+        list_cost: 0.25,
+        estimated: true,
+        tokens: { input: 1200, output: 300, reasoning: 120, cache_read: 8000, cache_write_5m: 10, cache_write_1h: 5 },
+      },
+    })).toEqual({
+      costUsd: 0.25,
+      listCostUsd: 0.25,
+      billingSource: 'byok',
+      estimated: true,
+      billedTokens: { input: 1200, output: 300, reasoning: 120, cacheRead: 8000, cacheWrite: 15 },
+    })
+    // Malformed token blocks are omitted rather than rejected as a whole.
+    expect(parseGatewayTelemetryValue({ opencode: { tokens: { input: '1200', output: 2 } } })).toEqual({})
+  })
+
   it('ignores DONE, malformed payloads, and unrelated usage objects', () => {
     expect(telemetryFromPayload('[DONE]')).toBeUndefined()
     expect(telemetryFromPayload('not json')).toBeUndefined()
@@ -158,5 +178,18 @@ describe('gateway telemetry in the meter and wire contract', () => {
       sinceMs: 0, atMs: 0, models: [],
       totals: { calls: 0, inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, totalTokens: 0 },
     }).totals.gatewayCalls).toBeUndefined()
+  })
+
+  it('round-trips estimated and gateway-billed token fields through parseGoMeter', () => {
+    const meter = new UsageMeter()
+    meter.record('m', { inputTokens: 2, outputTokens: 1 }, {
+      costUsd: 0.4,
+      estimated: true,
+      billedTokens: { input: 2, output: 1, reasoning: 1, cacheRead: 10, cacheWrite: 3 },
+    })
+    const value = meter.snapshot()
+    expect(parseGoMeter(value)).toEqual(value)
+    expect(parseGoMeter({ ...value, totals: { ...value.totals, gatewayEstimated: 'yes' } }).totals.gatewayEstimated).toBeUndefined()
+    expect(() => parseGoMeter({ ...value, totals: { ...value.totals, gatewayBilledTokens: { input: -1, output: 0 } } })).toThrow(/invalid meter/)
   })
 })

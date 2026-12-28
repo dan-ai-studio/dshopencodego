@@ -29,6 +29,13 @@ export const REGISTRY_LATEST_URL = `https://registry.npmjs.org/${encodeURICompon
 /** How long one lookup answers for before the registry is asked again. */
 export const CHECK_CACHE_MS = 6 * 60 * 60 * 1000
 
+/**
+ * How long a failed lookup is reused. A transient network error must not pin
+ * "check failed" in the settings page for the six-hour success window; thirty
+ * seconds coalesces a burst of renders without hiding a recovered registry.
+ */
+const CHECK_FAILURE_CACHE_MS = 30_000
+
 /** Bound on one registry round trip; expiry fails silent, never throws. */
 export const CHECK_TIMEOUT_MS = 10_000
 
@@ -181,7 +188,10 @@ export function createUpdateChecker(deps: UpdateCheckDeps): {
 
   return {
     check(force = false): Promise<UpdateStatus> {
-      if (!force && cached !== undefined && now() - cached.checkedAt < CHECK_CACHE_MS) return Promise.resolve(cached)
+      if (!force && cached !== undefined) {
+        const ttl = cached.checked ? CHECK_CACHE_MS : CHECK_FAILURE_CACHE_MS
+        if (now() - cached.checkedAt < ttl) return Promise.resolve(cached)
+      }
       inflight ??= lookup().then((status) => {
         cached = status
         inflight = undefined

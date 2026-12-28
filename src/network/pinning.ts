@@ -237,6 +237,26 @@ const SPENT_ADDRESS_CODES: ReadonlySet<string> = new Set([
 ])
 
 /**
+ * Failures that can only happen before a connection carried any request
+ * bytes: connect/handshake refused, DNS lookup failed, or the TLS handshake
+ * never completed. These are safe to retry even for a non-idempotent POST.
+ *
+ * `ECONNRESET`, `EPIPE`, `UND_ERR_SOCKET` and `ETIMEDOUT` are deliberately
+ * absent: on a reused keep-alive socket they can arrive after the provider
+ * accepted the body, and resending an inference POST there could bill it
+ * twice. They remain fallback-eligible for idempotent reads (GET/HEAD).
+ */
+const PRE_CONNECT_ADDRESS_CODES: ReadonlySet<string> = new Set([
+  'ECONNREFUSED', 'EHOSTUNREACH', 'ENETUNREACH', 'EADDRNOTAVAIL', 'EAI_AGAIN',
+  'UND_ERR_CONNECT_TIMEOUT',
+  'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'UNABLE_TO_GET_ISSUER_CERT',
+  'UNABLE_TO_GET_ISSUER_CERT_LOCALLY', 'CERT_HAS_EXPIRED', 'CERT_NOT_YET_VALID',
+  'CERT_REVOKED', 'CERT_UNTRUSTED', 'DEPTH_ZERO_SELF_SIGNED_CERT',
+  'SELF_SIGNED_CERT_IN_CHAIN', 'ERR_TLS_CERT_ALTNAME_INVALID',
+  'ERR_SSL_WRONG_VERSION_NUMBER', 'ERR_SSL_PACKET_LENGTH_TOO_LONG', 'EPROTO',
+])
+
+/**
  * Find the error code of a failure, wherever it ended up.
  *
  * Every layer that wraps a request adds its own envelope: undici nests the
@@ -269,6 +289,30 @@ function codeOf(error: unknown): string | undefined {
 function addressIsGone(error: unknown): boolean {
   const code = codeOf(error)
   return code !== undefined && SPENT_ADDRESS_CODES.has(code)
+}
+
+/**
+ * Whether the failure provably happened before any request bytes were sent.
+ * @param error - the failure.
+ * @returns true for connect/handshake failures only.
+ */
+function neverConnected(error: unknown): boolean {
+  const code = codeOf(error)
+  return code !== undefined && PRE_CONNECT_ADDRESS_CODES.has(code)
+}
+
+/**
+ * Read-only methods whose repetition has no provider-side side effects.
+ * @param input - the fetch input, which may itself be a `Request`.
+ * @param init - the request init overriding the input's method.
+ * @returns true when the request may be retried after any address failure.
+ */
+function isReadOnlyRequest(input: Parameters<typeof fetch>[0], init?: RequestInit): boolean {
+  const explicit = init?.method
+  const method = (explicit ?? (typeof input === 'object' && !(input instanceof URL) && 'method' in input
+    ? input.method
+    : 'GET')).toUpperCase()
+  return method === 'GET' || method === 'HEAD' || method === 'OPTIONS'
 }
 
 /**
@@ -397,10 +441,12 @@ export function gatewayFetch(
       }
       return response
     } catch (error: unknown) {
-      // A request that was sent must not be sent again; a request that was
-      // not sent may be, and the only question is whether the address or the
-      // network is at fault.
+      // A request that was sent must not be sent again. For a non-idempotent
+      // request (an inference POST), socket reset / broken pipe / timeout may
+      // arrive after the provider accepted the body, so only failures that
+      // prove no bytes were sent qualify for the fallback.
       if (!addressIsGone(error)) throw error
+      if (!isReadOnlyRequest(input, init) && !neverConnected(error)) throw error
       // The caller's own deadline owns the answer now: sending it again
       // would race the same clock.
       if (init?.signal?.aborted === true) throw error

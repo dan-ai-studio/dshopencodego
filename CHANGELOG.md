@@ -2,6 +2,32 @@
 
 本文件记录 `@dan-ai-studio/dshopencodego` 插件的所有重要变更。
 
+## [0.7.1] - 2026-12-28
+
+按代码评审结果落地的一批正确性、性能与可访问性修复。没有行为级的对外契约变更。
+
+### 🐛 修复
+
+- **会话内请求日志底部被输入区遮挡**：`.pageLoose .foot` 改用 `bottom: var(--dsh-composer-height, 152px)`，避开 DSH 0.4 的 sticky composer（z-index 9）。
+- **样式注入可更新**：客户端 CSS Modules 改由 DSH 模块元数据 `meta().stylesheets` 发布，`<style>` 的安装/替换/卸载交给渲染器，不再“存在即跳过”。
+- **流超时/中途失败日志状态正确**：请求日志只在完成或错误分类后写入终态；空闲超时记 `TIMEOUT`，不再是 `ABORTED`。
+- **固定 IP 回退不再重发可能已送达的推理 POST**：`ECONNRESET`/`EPIPE`/`UND_ERR_SOCKET`/`ETIMEDOUT` 仅对 GET/HEAD 回退；POST 仅对连接建立前的失败重试。
+- **目录 `recommended` 透传**：设置页默认勾选与 Host 的默认启用规则一致。
+- **目录刷新与快照**：强制刷新不再复用进行中的后台构建；取消信号覆盖 listing 与 metadata 重试；快照写入并校验 `baseURL`；GitHub 发现保留冷却时间并采用有界流式读取；未知模型探测加全局节流。
+- **凭据时序与空变量**：`syncRoute` 异步结果按 generation 生效；空字符串环境变量不再注册路由。
+- **更新/桌面检查缓存**：失败结果只缓存 30 秒，不再占用 6 小时成功缓存。
+- **日志字节口径**：请求体大小在 gzip 前测量，文本字节不再因压缩出现负数/归零。
+
+### 🔧 优化
+
+- **对齐 OpenCode 最新客户端**：子会话通过祖先会话派生 `x-opencode-session` / `x-session-affinity` / `X-Session-Id`，并发送 `x-opencode-session-id` 与父会话头；网关遥测解析 `opencode.estimated` 与 `opencode.tokens`，用量面板标注“估算”并显示网关计费 token。
+- **客户端**：`RequestRow` 移到模块顶层保持组件身份；请求日志轮询一次只允许一个在途请求并在后台标签暂停；设置写入失败统一进入 `writeFailure`，`act` 不再产生未处理拒绝；数字设置改为失焦/回车提交的本地 draft；模型列表计算 `useMemo` 化；补充焦点可见样式与主题适配的 shimmer/阴影。
+- **开发**：构建脚本的平台模块注释刷新到 DSH `0.4.0-rc.1` 基线。
+
+### 🧪 验证
+
+- 三套 typecheck、oxlint、build、全量 70 文件 / 639 用例通过；覆盖率 85.31 / 79.72 / 79.11 / 89.29（statements / branches / functions / lines）。
+
 ## [0.7.0] - 2026-12-27
 
 适配 DSH `0.4.0` 系列（`0.4.0-alpha.1` 起，已按 `0.4.0-rc.1` 验证）。

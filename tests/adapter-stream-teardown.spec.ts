@@ -38,6 +38,7 @@ import type { GenerateOptions, StreamChunk } from '@deepseek-ai/dsh-llm'
 import { OpencodeGoAdapter } from '../src/adapter.ts'
 import { testConfig } from './helpers/config.ts'
 import { modelsDevDocument, offlineDocument, startMockGateway, stubModelsDev } from './mock-gateway.ts'
+import { RequestLog } from '../src/request-log/store.ts'
 
 /**
  * The idle window the adapter itself uses.
@@ -194,11 +195,12 @@ async function withDeadline<T>(work: Promise<T>, budgetMs: number): Promise<Boun
   }
 }
 
-function adapterFor(baseURL: string): OpencodeGoAdapter {
+function adapterFor(baseURL: string, requestLog?: RequestLog): OpencodeGoAdapter {
   return new OpencodeGoAdapter({
     config: () => configFor(baseURL, IDLE_TIMEOUT_MS),
     resolveApiKey: async () => 'test-key',
     readDocument: offlineDocument(),
+    ...requestLog === undefined ? {} : { requestLog },
   })
 }
 
@@ -208,7 +210,12 @@ describe('stream idle timeout teardown', () => {
     gateways.push(server)
     const stub = stubModelsDev(DOCUMENT)
     try {
-      const adapter = adapterFor(server.baseURL)
+      const log = new RequestLog({
+        enabled: () => true,
+        debug: () => false,
+        maxEntries: () => 200,
+      })
+      const adapter = adapterFor(server.baseURL, log)
       const received: StreamChunk[] = []
       let firstChunkAt: number | undefined
       let announceFirstChunk: (() => void) | undefined
@@ -254,6 +261,10 @@ describe('stream idle timeout teardown', () => {
       // the LlmError code, which the teardown must not overwrite.
       expect(result.error).toBeInstanceOf(LlmError)
       expect((result.error as LlmError).code).toBe('TIMEOUT')
+      // The request-log row must name the real outcome. Before the outer catch
+      // classified it, the stream teardown wrote ABORTED first and the
+      // idempotent finish in the catch was ignored.
+      expect(log.snapshot().entries[0]).toMatchObject({ ok: false, code: 'TIMEOUT' })
 
       // The stall happened after real output, not before the first byte.
       expect(received.map(chunk => chunk.type)).toContain('text-delta')
