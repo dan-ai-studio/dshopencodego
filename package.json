@@ -1,6 +1,6 @@
 {
   "name": "@dan-ai-studio/dshopencodego",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "OpenCode Go provider for DeepSeek Harness: live gateway catalog, per-conversation session header, usage",
   "type": "module",
   "license": "MIT",
@@ -16,7 +16,7 @@
   },
   "engines": {
     "node": "^24.22.3 || >=26.13.1",
-    "dsh": ">=0.4.0-alpha.1 <0.5.0-0"
+    "dsh": ">=0.4.0-alpha.1 <1.0.0-0"
   },
   "main": "./lib/index.js",
   "types": "./lib/types/index.d.ts",
@@ -72,27 +72,27 @@
     "prepack": "npm run build"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": ">=4.3.0 <4.4.0-0",
-    "@deepseek-ai/dsh-api-remotes": ">=0.4.0-alpha.1 <0.5.0-0",
-    "@deepseek-ai/dsh-attachment": ">=0.4.0-alpha.1 <0.5.0-0",
-    "@deepseek-ai/dsh-brand": ">=0.4.0-alpha.1 <0.5.0-0",
-    "@deepseek-ai/dsh-client-locale": ">=0.4.0-alpha.1 <0.5.0-0",
-    "@deepseek-ai/dsh-client-store": ">=0.4.0-alpha.1 <0.5.0-0",
-    "@deepseek-ai/dsh-client-ui-conversation": ">=0.4.0-alpha.1 <0.5.0-0",
-    "@deepseek-ai/dsh-client-ui-layout": ">=0.4.0-alpha.1 <0.5.0-0",
-    "@deepseek-ai/dsh-client-ui-model-selection": ">=0.4.0-alpha.1 <0.5.0-0",
-    "@deepseek-ai/dsh-client-ui-primitives": ">=0.4.0-alpha.1 <0.5.0-0",
-    "@deepseek-ai/dsh-client-ui-renderer": ">=0.4.0-alpha.1 <0.5.0-0",
-    "@deepseek-ai/dsh-client-ui-settings": ">=0.4.0-alpha.1 <0.5.0-0",
-    "@deepseek-ai/dsh-client-ui-sidebar": ">=0.4.0-alpha.1 <0.5.0-0",
-    "@deepseek-ai/dsh-client-ui-slots": ">=0.4.0-alpha.1 <0.5.0-0",
-    "@deepseek-ai/dsh-credentials": ">=0.4.0-alpha.1 <0.5.0-0",
-    "@deepseek-ai/dsh-fs": ">=0.4.0-alpha.1 <0.5.0-0",
-    "@deepseek-ai/dsh-launch-environment": ">=0.4.0-alpha.1 <0.5.0-0",
-    "@deepseek-ai/dsh-llm": ">=0.4.0-alpha.1 <0.5.0-0",
-    "@deepseek-ai/dsh-timeout": ">=0.4.0-alpha.1 <0.5.0-0",
-    "@deepseek-ai/dsh-typert-protocol": ">=0.4.0-alpha.1 <0.5.0-0",
-    "@deepseek-ai/dsh-typert-registry": ">=0.4.0-alpha.1 <0.5.0-0"
+    "@deepseek-ai/cordis": ">=4.3.0 <5.0.0-0",
+    "@deepseek-ai/dsh-api-remotes": ">=0.4.0-alpha.1 <1.0.0-0",
+    "@deepseek-ai/dsh-attachment": ">=0.4.0-alpha.1 <1.0.0-0",
+    "@deepseek-ai/dsh-brand": ">=0.4.0-alpha.1 <1.0.0-0",
+    "@deepseek-ai/dsh-client-locale": ">=0.4.0-alpha.1 <1.0.0-0",
+    "@deepseek-ai/dsh-client-store": ">=0.4.0-alpha.1 <1.0.0-0",
+    "@deepseek-ai/dsh-client-ui-conversation": ">=0.4.0-alpha.1 <1.0.0-0",
+    "@deepseek-ai/dsh-client-ui-layout": ">=0.4.0-alpha.1 <1.0.0-0",
+    "@deepseek-ai/dsh-client-ui-model-selection": ">=0.4.0-alpha.1 <1.0.0-0",
+    "@deepseek-ai/dsh-client-ui-primitives": ">=0.4.0-alpha.1 <1.0.0-0",
+    "@deepseek-ai/dsh-client-ui-renderer": ">=0.4.0-alpha.1 <1.0.0-0",
+    "@deepseek-ai/dsh-client-ui-settings": ">=0.4.0-alpha.1 <1.0.0-0",
+    "@deepseek-ai/dsh-client-ui-sidebar": ">=0.4.0-alpha.1 <1.0.0-0",
+    "@deepseek-ai/dsh-client-ui-slots": ">=0.4.0-alpha.1 <1.0.0-0",
+    "@deepseek-ai/dsh-credentials": ">=0.4.0-alpha.1 <1.0.0-0",
+    "@deepseek-ai/dsh-fs": ">=0.4.0-alpha.1 <1.0.0-0",
+    "@deepseek-ai/dsh-launch-environment": ">=0.4.0-alpha.1 <1.0.0-0",
+    "@deepseek-ai/dsh-llm": ">=0.4.0-alpha.1 <1.0.0-0",
+    "@deepseek-ai/dsh-timeout": ">=0.4.0-alpha.1 <1.0.0-0",
+    "@deepseek-ai/dsh-typert-protocol": ">=0.4.0-alpha.1 <1.0.0-0",
+    "@deepseek-ai/dsh-typert-registry": ">=0.4.0-alpha.1 <1.0.0-0"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/dsh-api-remotes": {
